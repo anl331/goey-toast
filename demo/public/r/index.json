@@ -8,7 +8,7 @@
       "type": "registry:ui",
       "title": "Gooey Toaster",
       "description": "Morphing blob toast notifications with organic pill-to-blob animations, promise tracking, and full customization.",
-      "dependencies": ["goey-toast", "framer-motion"],
+      "dependencies": ["goey-toast", "motion"],
       "files": [
         {
           "path": "ui/goey-toaster.tsx",

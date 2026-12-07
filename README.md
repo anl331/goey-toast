@@ -45,7 +45,7 @@ npm install goey-toast
 npx shadcn@latest add https://goey-toast.vercel.app/r/goey-toaster.json
 ```
 
-This installs a thin wrapper component at `components/ui/goey-toaster.tsx` and auto-installs the `goey-toast` and `framer-motion` packages. The wrapper maps the `--gooey-*` CSS variables to your shadcn tokens, follows the `.dark` class automatically, and defaults to `theme="system"`. Edit the `GOOEY_SHADCN_CSS` block in the installed file to change the mapping; on older shadcn setups whose tokens are bare HSL triplets, wrap each one with `hsl()` (for example `hsl(var(--popover))`).
+This installs a thin wrapper component at `components/ui/goey-toaster.tsx` and auto-installs the `goey-toast` and `motion` packages. The wrapper maps the `--gooey-*` CSS variables to your shadcn tokens, follows the `.dark` class automatically, and defaults to `theme="system"`. Edit the `GOOEY_SHADCN_CSS` block in the installed file to change the mapping; on older shadcn setups whose tokens are bare HSL triplets, wrap each one with `hsl()` (for example `hsl(var(--popover))`).
 
 ### AI Agents (Skill)
 
@@ -70,14 +70,14 @@ npx goey-toast add-skill --dir .cursor/skills/goey-toast
 goey-toast requires the following peer dependencies:
 
 ```bash
-npm install react react-dom framer-motion
+npm install react react-dom motion
 ```
 
 | Package        | Version    |
 | -------------- | ---------- |
 | react          | >= 18.0.0  |
 | react-dom      | >= 18.0.0  |
-| framer-motion  | >= 10.0.0  |
+| motion         | >= 11.0.0  |
 
 ### CSS Import (Required)
 
@@ -605,7 +605,7 @@ goey-toast works in all modern browsers that support:
 - CSS custom properties
 - SVG path animations
 - ResizeObserver
-- `framer-motion` (Chrome, Firefox, Safari, Edge)
+- `motion` (Chrome, Firefox, Safari, Edge)
 - Web Audio API for sounds (optional; toasts stay silent where it is unavailable)
 
 ## See Also

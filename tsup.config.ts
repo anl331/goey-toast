@@ -7,6 +7,6 @@ export default defineConfig({
   splitting: false,
   sourcemap: true,
   clean: true,
-  external: ['react', 'react-dom', 'framer-motion', 'sonner'],
+  external: ['react', 'react-dom', 'motion', 'motion/react', 'sonner'],
   treeshake: true,
 })

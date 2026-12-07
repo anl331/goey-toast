@@ -1,12 +1,12 @@
 ---
 name: goey-toast
-description: Install and use goey-toast — a gooey, morphing React toast component built on Sonner with Framer Motion. Use when adding toast/notification UI to a React app (success/error/warning/info/promise toasts), or when the user mentions goey-toast / gooey toast.
+description: Install and use goey-toast — a gooey, morphing React toast component built on Sonner with Motion. Use when adding toast/notification UI to a React app (success/error/warning/info/promise toasts), or when the user mentions goey-toast / gooey toast.
 license: MIT
 ---
 
 # goey-toast
 
-A gooey, morphing React toast component built on Sonner with Framer Motion
+A gooey, morphing React toast component built on Sonner with Motion
 animations (pill → blob → pill). Use this skill to install the package and write
 correct usage code in any React project.
 
@@ -19,7 +19,7 @@ correct usage code in any React project.
 ## Install
 
 ```bash
-npm install goey-toast react react-dom framer-motion
+npm install goey-toast react react-dom motion
 ```
 
 Peer deps (must exist in the host app):
@@ -28,7 +28,7 @@ Peer deps (must exist in the host app):
 | ------------- | --------- |
 | react         | >= 18.0.0 |
 | react-dom     | >= 18.0.0 |
-| framer-motion | >= 10.0.0 |
+| motion        | >= 11.0.0 |
 
 ### shadcn/ui projects
 
@@ -186,7 +186,7 @@ gooeyToast.dismiss()                         // all
 - Forgetting `import 'goey-toast/styles.css'` → unstyled toasts. Most common bug.
 - `<GooeyToaster />` must be mounted exactly once, near the root.
 - `update()` requires the same `id` returned from the create call.
-- `framer-motion` is a peer dep — install it explicitly.
+- `motion` is a peer dep — install it explicitly.
 - Dark mode: default `theme` is `'light'`. Pass `"system"` or the app's resolved
   theme; don't pass next-themes' raw `theme` value (it can be `"system"` or
   `undefined` before mount — `"system"` is fine, map anything else to light/dark).

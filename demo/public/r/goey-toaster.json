@@ -7,7 +7,7 @@
   "author": "anl331 (https://github.com/anl331)",
   "dependencies": [
     "goey-toast",
-    "framer-motion"
+    "motion"
   ],
   "files": [
     {

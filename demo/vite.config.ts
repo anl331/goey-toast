@@ -20,7 +20,7 @@ export default defineConfig({
         : {}),
       react: path.resolve(__dirname, 'node_modules/react'),
       'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
-      'framer-motion': path.resolve(__dirname, 'node_modules/framer-motion'),
+      motion: path.resolve(__dirname, 'node_modules/motion'),
     },
   },
 })

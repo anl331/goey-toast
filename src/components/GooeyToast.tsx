@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, useLayoutEffect as useLayoutEffectOrig, useCallback, useMemo, useSyncExternalStore, type FC, type ReactNode } from 'react'
-import { motion, AnimatePresence, animate } from 'framer-motion'
+import { motion, AnimatePresence, animate } from 'motion/react'
 import { toast as sonnerToast } from 'sonner'
 import type { GooeyToastAction, GooeyToastClassNames, GooeyToastPhase, GooeyToastTimings, GooeyToastType } from '../types'
 import type { AnimationPresetName } from '../presets'

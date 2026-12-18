@@ -113,10 +113,10 @@ Every color is a CSS variable, so app tokens (Tailwind, shadcn) can drive them.
 Declare anywhere in the tree (`:root`, `.dark`, ...):
 
 ```css
-:root  { --gooey-fill: #fff;    --gooey-title-default: #111; --gooey-description: #555; }
-.dark  { --gooey-fill: #18181b; --gooey-title-default: #eee; --gooey-description: #aaa; }
+:root  { --gooey-fill: #fff;    --gooey-title-text: #111; --gooey-description: #555; }
+.dark  { --gooey-fill: #18181b; --gooey-title-text: #eee; --gooey-description: #aaa; }
 /* also: --gooey-border, --gooey-border-width, --gooey-timestamp, --gooey-close-fg,
-   --gooey-title-{success,error,warning,info,loading},
+   --gooey-title-{default,success,error,warning,info,loading} (icon dot color),
    --gooey-action-{type}-{bg,fg,bg-hover,bg-active}, --gooey-progress-{type}, --gooey-progress-track */
 ```
 

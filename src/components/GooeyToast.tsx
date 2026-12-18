@@ -1147,7 +1147,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     if (!actionSuccess && icon) return icon
     if (isLoading) return <SpinnerIcon size={18} className={styles.spinnerSpin} />
     const IconComponent = phaseIconMap[effectivePhase]
-    return <IconComponent size={18} />
+    return <IconComponent size={20} />
   }
 
   const iconTransition = useMemo(

@@ -10,8 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **BREAKING:** Replaced `framer-motion` peer dependency with [`motion`](https://motion.dev) (`>=11.11.12`, the first release that ships `motion/react`). Host apps must uninstall `framer-motion`, install `motion`, and use `motion/react` imports if they reference Motion directly. goey-toast internals now import from `motion/react`.
+- **New look ("sugar glass").** Titles are 14px ink text; the type color moves to a solid 20px icon dot with a white glyph. Retuned semantic palette (`#1F9D55` / `#D9342B` / `#B7791F` / `#2563EB`), warm licorice dark theme (`#17150F`), 14px descriptions, 12px tabular timestamps
+- **Visual change for theming:** `--gooey-title-{type}` now colors the icon dot; the title text uses the new `--gooey-title-text`. If you set `--gooey-title-default` as your text color, rename it to `--gooey-title-text`
+- Action buttons are solid fills with white text (each at least 4.5:1 contrast, light and dark) instead of tinted pills
+- Hairline edge and layered shadow as drop-shadow filters on the blob, so they follow the goo shape while it morphs
+- Progress bar: 4px, rounded, fades from the type color to a lighter tint
+- Even 16px padding inside the expanded body (it was 10px at the sides)
+- Collapsed stack is a "candy deck": toasts behind the front one show only their shape, tinted one step deeper per layer; hovering the stack brings their content back
 
 ### Fixed
+
+- Dark-mode action buttons failed contrast (for example `#42A5F5` on `#0D47A1`, about 3.3:1)
 
 - Screen readers announced each toast more than once: the toast element and Sonner's `<section>` were both live regions on top of the `GooeyToaster` announcer. The toast no longer sets `role` / `aria-live`, and `GooeyToaster` sets Sonner's section to `aria-live="off"`; the announcer is the single source
 - Close button: always visible on touch screens (it only appeared on hover), a 28px hit area around the 20px button, and a visible `:focus-visible` outline in place of a faint shadow

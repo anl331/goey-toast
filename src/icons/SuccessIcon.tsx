@@ -12,13 +12,14 @@ export const SuccessIcon: FC<SuccessIconProps> = ({ size = 20, className }) => (
     height={size}
     viewBox="0 0 24 24"
     fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
+    stroke="#ffffff"
+    strokeWidth={2.75}
     strokeLinecap="round"
     strokeLinejoin="round"
     className={className}
   >
-    <circle cx="12" cy="12" r="10" />
-    <path d="M9 12l2 2 4-4" />
+    {/* Solid dot in the type's color, white glyph on top */}
+    <circle cx="12" cy="12" r="12" fill="currentColor" stroke="none" />
+    <path d="M7.5 12.5l3 3 6-6.5" />
   </svg>
 )

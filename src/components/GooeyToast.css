@@ -42,6 +42,26 @@
               box-shadow 0.2s !important;
 }
 
+/* Candy deck: while the stack is collapsed, toasts behind the front one show
+   only their shape, tinted one step deeper per layer, so the stack reads as
+   clean layers instead of overlapping text. Hovering the stack expands it and
+   brings everything back. */
+.gooey-wrapper { --_gooey-deck-tint: #17150F; }
+.gooey-wrapper[data-theme="dark"] { --_gooey-deck-tint: #ffffff; }
+.gooey-blobPath { transition: fill 0.25s ease; }
+[data-sonner-toast][data-expanded="false"][data-front="false"] .gooey-content,
+[data-sonner-toast][data-expanded="false"][data-front="false"] .gooey-closeButton {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-sonner-toast][data-expanded="false"][data-index="1"] .gooey-blobPath {
+  fill: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 95%, var(--_gooey-deck-tint));
+}
+[data-sonner-toast][data-expanded="false"][data-index="2"] .gooey-blobPath,
+[data-sonner-toast][data-expanded="false"][data-index="3"] .gooey-blobPath {
+  fill: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 90%, var(--_gooey-deck-tint));
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-sonner-toast][data-expanded="true"] {
     transition: opacity 0.01s, box-shadow 0.01s !important;
@@ -58,7 +78,7 @@
    element, ...) and it wins without specificity games. The library never
    declares the public vars itself.
 
-   Public vars: --gooey-fill, --gooey-border, --gooey-border-width,
+   Public vars: --gooey-fill, --gooey-border, --gooey-border-width, --gooey-title-text,
    --gooey-title-{default,success,error,warning,info,loading},
    --gooey-description, --gooey-timestamp, --gooey-close-fg,
    --gooey-action-{default,success,error,warning,info}-{bg,fg,bg-hover,bg-active},
@@ -66,80 +86,85 @@
    ============================================ */
 .gooey-wrapper {
   --_gooey-fill: #ffffff;
-  --_gooey-title-default: #555;
-  --_gooey-title-success: #4CAF50;
-  --_gooey-title-error: #E53935;
-  --_gooey-title-warning: #C49000;
-  --_gooey-title-info: #1E88E5;
-  --_gooey-title-loading: #555;
-  --_gooey-timestamp: #999;
-  --_gooey-description: #444;
-  --_gooey-close-fg: #444;
-  --_gooey-action-default-bg: #E8E8E8;
-  --_gooey-action-default-fg: #555;
-  --_gooey-action-default-bg-hover: #DCDCDC;
-  --_gooey-action-default-bg-active: #D0D0D0;
-  --_gooey-action-success-bg: #C8E6C9;
-  --_gooey-action-success-fg: #4CAF50;
-  --_gooey-action-success-bg-hover: #A5D6A7;
-  --_gooey-action-success-bg-active: #81C784;
-  --_gooey-action-error-bg: #FFCDD2;
-  --_gooey-action-error-fg: #E53935;
-  --_gooey-action-error-bg-hover: #EF9A9A;
-  --_gooey-action-error-bg-active: #E57373;
-  --_gooey-action-warning-bg: #FFECB3;
-  --_gooey-action-warning-fg: #C49000;
-  --_gooey-action-warning-bg-hover: #FFE082;
-  --_gooey-action-warning-bg-active: #FFD54F;
-  --_gooey-action-info-bg: #BBDEFB;
-  --_gooey-action-info-fg: #1E88E5;
-  --_gooey-action-info-bg-hover: #90CAF9;
-  --_gooey-action-info-bg-active: #64B5F6;
-  --_gooey-progress-track: rgba(0, 0, 0, 0.06);
-  --_gooey-progress-default: #999;
-  --_gooey-progress-success: #4CAF50;
-  --_gooey-progress-error: #E53935;
-  --_gooey-progress-warning: #C49000;
-  --_gooey-progress-info: #1E88E5;
+  /* Title text is ink; the per-type colors below tint the icon dot. */
+  --_gooey-title-text: #17150F;
+  --_gooey-title-default: #74706A;
+  --_gooey-title-success: #1F9D55;
+  --_gooey-title-error: #D9342B;
+  --_gooey-title-warning: #B7791F;
+  --_gooey-title-info: #2563EB;
+  --_gooey-title-loading: #74706A;
+  --_gooey-timestamp: #74706A;
+  --_gooey-description: #4A4740;
+  --_gooey-close-fg: #4A4740;
+  /* Solid action fills; white text is at least 4.5:1 on each. */
+  --_gooey-action-default-bg: rgba(23, 21, 15, 0.06);
+  --_gooey-action-default-fg: #4A4740;
+  --_gooey-action-default-bg-hover: rgba(23, 21, 15, 0.1);
+  --_gooey-action-default-bg-active: rgba(23, 21, 15, 0.14);
+  --_gooey-action-success-bg: #16794A;
+  --_gooey-action-success-fg: #ffffff;
+  --_gooey-action-success-bg-hover: #12663E;
+  --_gooey-action-success-bg-active: #0F5634;
+  --_gooey-action-error-bg: #D9342B;
+  --_gooey-action-error-fg: #ffffff;
+  --_gooey-action-error-bg-hover: #BF2B23;
+  --_gooey-action-error-bg-active: #A8251E;
+  --_gooey-action-warning-bg: #94600F;
+  --_gooey-action-warning-fg: #ffffff;
+  --_gooey-action-warning-bg-hover: #7E520D;
+  --_gooey-action-warning-bg-active: #6B450B;
+  --_gooey-action-info-bg: #2563EB;
+  --_gooey-action-info-fg: #ffffff;
+  --_gooey-action-info-bg-hover: #1D4FD8;
+  --_gooey-action-info-bg-active: #1A44BD;
+  --_gooey-progress-track: rgba(23, 21, 15, 0.06);
+  --_gooey-progress-default: #74706A;
+  --_gooey-progress-success: #1F9D55;
+  --_gooey-progress-error: #D9342B;
+  --_gooey-progress-warning: #B7791F;
+  --_gooey-progress-info: #2563EB;
 }
 
 .gooey-wrapper[data-theme="dark"] {
-  --_gooey-fill: #1a1a1a;
-  --_gooey-title-default: #ccc;
-  --_gooey-title-success: #66BB6A;
-  --_gooey-title-error: #EF5350;
-  --_gooey-title-warning: #FFB300;
-  --_gooey-title-info: #42A5F5;
-  --_gooey-title-loading: #ccc;
-  --_gooey-timestamp: #777;
-  --_gooey-description: #e0e0e0;
-  --_gooey-close-fg: #e0e0e0;
-  --_gooey-action-default-bg: #3a3a3a;
-  --_gooey-action-default-fg: #ccc;
-  --_gooey-action-default-bg-hover: #444;
-  --_gooey-action-default-bg-active: #4e4e4e;
-  --_gooey-action-success-bg: #1b5e20;
-  --_gooey-action-success-fg: #66BB6A;
-  --_gooey-action-success-bg-hover: #2e7d32;
-  --_gooey-action-success-bg-active: #388e3c;
-  --_gooey-action-error-bg: #b71c1c;
-  --_gooey-action-error-fg: #EF5350;
-  --_gooey-action-error-bg-hover: #c62828;
-  --_gooey-action-error-bg-active: #d32f2f;
-  --_gooey-action-warning-bg: #4a3800;
-  --_gooey-action-warning-fg: #FFB300;
-  --_gooey-action-warning-bg-hover: #5c4600;
-  --_gooey-action-warning-bg-active: #6e5400;
-  --_gooey-action-info-bg: #0d47a1;
-  --_gooey-action-info-fg: #42A5F5;
-  --_gooey-action-info-bg-hover: #1565c0;
-  --_gooey-action-info-bg-active: #1976d2;
+  --_gooey-fill: #17150F;
+  --_gooey-title-text: #F5F3EE;
+  --_gooey-title-default: #9A958B;
+  --_gooey-title-success: #34C172;
+  --_gooey-title-error: #F0554C;
+  --_gooey-title-warning: #E0A43A;
+  --_gooey-title-info: #5B8DEF;
+  --_gooey-title-loading: #9A958B;
+  --_gooey-timestamp: #9A958B;
+  --_gooey-description: #CFCBC2;
+  --_gooey-close-fg: #CFCBC2;
+  /* Same solid fills as light: white text stays at least 4.5:1. */
+  --_gooey-action-default-bg: rgba(255, 255, 255, 0.08);
+  --_gooey-action-default-fg: #E6E2D9;
+  --_gooey-action-default-bg-hover: rgba(255, 255, 255, 0.12);
+  --_gooey-action-default-bg-active: rgba(255, 255, 255, 0.16);
+  --_gooey-action-success-bg: #16794A;
+  --_gooey-action-success-fg: #ffffff;
+  --_gooey-action-success-bg-hover: #12663E;
+  --_gooey-action-success-bg-active: #0F5634;
+  --_gooey-action-error-bg: #D9342B;
+  --_gooey-action-error-fg: #ffffff;
+  --_gooey-action-error-bg-hover: #BF2B23;
+  --_gooey-action-error-bg-active: #A8251E;
+  --_gooey-action-warning-bg: #94600F;
+  --_gooey-action-warning-fg: #ffffff;
+  --_gooey-action-warning-bg-hover: #7E520D;
+  --_gooey-action-warning-bg-active: #6B450B;
+  --_gooey-action-info-bg: #2563EB;
+  --_gooey-action-info-fg: #ffffff;
+  --_gooey-action-info-bg-hover: #1D4FD8;
+  --_gooey-action-info-bg-active: #1A44BD;
   --_gooey-progress-track: rgba(255, 255, 255, 0.1);
-  --_gooey-progress-default: #888;
-  --_gooey-progress-success: #66BB6A;
-  --_gooey-progress-error: #EF5350;
-  --_gooey-progress-warning: #FFB300;
-  --_gooey-progress-info: #42A5F5;
+  --_gooey-progress-default: #9A958B;
+  --_gooey-progress-success: #34C172;
+  --_gooey-progress-error: #F0554C;
+  --_gooey-progress-warning: #E0A43A;
+  --_gooey-progress-info: #5B8DEF;
 }
 
 /* ============================================
@@ -160,8 +185,11 @@
   left: 0;
   overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.06))
-          drop-shadow(0 1px 4px rgba(0, 0, 0, 0.04));
+  /* Hairline edge + layered shadow. A filter on the SVG follows the blob path
+     as it morphs, which a box-shadow on the wrapper could not. */
+  filter: drop-shadow(0 0 0.6px rgba(23, 21, 15, 0.28))
+          drop-shadow(0 2px 3px rgba(23, 21, 15, 0.06))
+          drop-shadow(0 14px 22px rgba(23, 21, 15, 0.12));
 }
 
 .gooey-blobPath {
@@ -174,7 +202,7 @@
 .gooey-content {
   position: relative;
   z-index: 1;
-  transition: padding 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: padding 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
 }
 
 .gooey-contentCompact {
@@ -214,17 +242,18 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   line-height: 0;
 }
 
 .gooey-title {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1;
   white-space: nowrap;
-  color: inherit;
+  color: var(--gooey-title-text, var(--_gooey-title-text));
   padding: 0 4px 2px 2px;
 }
 
@@ -236,8 +265,9 @@
 .gooey-titleLoading { color: var(--gooey-title-loading, var(--_gooey-title-loading)); }
 
 .gooey-timestamp {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
   color: var(--gooey-timestamp, var(--_gooey-timestamp));
   white-space: nowrap;
   line-height: 1;
@@ -245,17 +275,28 @@
 }
 
 .gooey-description {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--gooey-description, var(--_gooey-description));
-  line-height: 1.55;
+  line-height: 1.5;
   margin-top: 16px;
   overflow: hidden;
 }
 
 .gooey-actionWrapper {
-  margin-top: 12px;
+  margin-top: 14px;
   overflow: hidden;
+}
+
+/* Even breathing room in the body: content already has 10px side padding
+   (shared with the compact pill, so the header never shifts on expand);
+   the body parts add 6px more for 16px on every side. */
+.gooey-contentExpanded > .gooey-description,
+.gooey-contentExpanded > .gooey-actionWrapper,
+.gooey-contentExpanded > .gooey-progressWrapper,
+.gooey-contentExpanded > .gooey-timestamp {
+  margin-left: 6px;
+  margin-right: 6px;
 }
 
 .gooey-actionButton {
@@ -264,9 +305,9 @@
   width: 100%;
   border: none;
   border-radius: 999px;
-  padding: 10px 20px;
-  font-size: 13px;
-  font-weight: 700;
+  padding: 11px 20px;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
   font-family: inherit;
   text-align: center;
@@ -323,16 +364,16 @@
    Progress countdown bar
    ============================================ */
 .gooey-progressWrapper {
-  margin-top: 10px;
+  margin-top: 14px;
   overflow: hidden;
-  border-radius: 2px;
-  height: 3px;
+  border-radius: 999px;
+  height: 4px;
   background: var(--gooey-progress-track, var(--_gooey-progress-track));
 }
 
 .gooey-progressBar {
   height: 100%;
-  border-radius: 2px;
+  border-radius: 999px;
   transform-origin: left center;
   animation: gooey-progress-shrink var(--gooey-progress-duration, 4000ms) linear forwards;
   animation-play-state: running;
@@ -347,19 +388,23 @@
   to { transform: scaleX(0); }
 }
 
-.gooey-progressDefault { background: var(--gooey-progress-default, var(--_gooey-progress-default)); }
-.gooey-progressSuccess { background: var(--gooey-progress-success, var(--_gooey-progress-success)); }
-.gooey-progressError { background: var(--gooey-progress-error, var(--_gooey-progress-error)); }
-.gooey-progressWarning { background: var(--gooey-progress-warning, var(--_gooey-progress-warning)); }
-.gooey-progressInfo { background: var(--gooey-progress-info, var(--_gooey-progress-info)); }
+/* Each bar fades from its color toward a lighter tint. */
+.gooey-progressBar {
+  background: linear-gradient(90deg, var(--_gooey-bar), color-mix(in srgb, var(--_gooey-bar) 60%, #ffffff));
+}
+.gooey-progressDefault { --_gooey-bar: var(--gooey-progress-default, var(--_gooey-progress-default)); }
+.gooey-progressSuccess { --_gooey-bar: var(--gooey-progress-success, var(--_gooey-progress-success)); }
+.gooey-progressError { --_gooey-bar: var(--gooey-progress-error, var(--_gooey-progress-error)); }
+.gooey-progressWarning { --_gooey-bar: var(--gooey-progress-warning, var(--_gooey-progress-warning)); }
+.gooey-progressInfo { --_gooey-bar: var(--gooey-progress-info, var(--_gooey-progress-info)); }
 
 /* ============================================
    Dark mode (colors come from the theme variables above)
    ============================================ */
 
 .gooey-wrapper[data-theme="dark"] .gooey-blobSvg {
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.3))
-          drop-shadow(0 1px 4px rgba(0, 0, 0, 0.2));
+  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.18))
+          drop-shadow(0 16px 24px rgba(0, 0, 0, 0.35));
 }
 
 /* ---------------------------------------------------------------------------

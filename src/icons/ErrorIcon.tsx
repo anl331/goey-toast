@@ -12,14 +12,14 @@ export const ErrorIcon: FC<ErrorIconProps> = ({ size = 20, className }) => (
     height={size}
     viewBox="0 0 24 24"
     fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
+    stroke="#ffffff"
+    strokeWidth={2.75}
     strokeLinecap="round"
     strokeLinejoin="round"
     className={className}
   >
-    <circle cx="12" cy="12" r="10" />
-    <path d="M15 9l-6 6" />
-    <path d="M9 9l6 6" />
+    {/* Solid dot in the type's color, white glyph on top */}
+    <circle cx="12" cy="12" r="12" fill="currentColor" stroke="none" />
+    <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" />
   </svg>
 )

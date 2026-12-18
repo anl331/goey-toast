@@ -338,6 +338,9 @@ function App() {
                 <li><strong>Breaking:</strong> the <code>framer-motion</code> peer dependency is replaced by <a href="https://motion.dev" target="_blank" rel="noreferrer"><code>motion</code></a> <code>&gt;=11.11.12</code>, the first release that ships <code>motion/react</code></li>
                 <li>Upgrade: uninstall <code>framer-motion</code>, run <code>npm install motion</code>, and switch any direct imports to <code>motion/react</code> (<a href="https://motion.dev/docs/react-upgrade-guide" target="_blank" rel="noreferrer">upgrade guide</a>)</li>
                 <li>The shadcn registry wrapper now installs <code>motion</code>; no animation behavior changed (<a href="https://github.com/anl331/goey-toast/pull/25" target="_blank" rel="noreferrer">#25</a>, thanks @killian-dv)</li>
+                <li>New "sugar glass" look: ink titles with a solid color dot, retuned palette, hairline edge and layered shadow that follow the goo, solid high-contrast buttons, and a fading progress bar</li>
+                <li>Stacked toasts form a clean "candy deck"; hover to fan them out</li>
+                <li>Theming: <code>--gooey-title-text</code> sets title text; <code>--gooey-title-{'{type}'}</code> now colors the icon dot</li>
                 <li>Screen readers now announce each toast once (it was read twice)</li>
                 <li>Close button: always visible on touch screens, a larger hit area, and a clear keyboard focus ring</li>
               </ul>
@@ -1484,7 +1487,8 @@ export function Toaster() {
                     <tr><td>--gooey-fill</td><td>Toast background (blob and close button)</td></tr>
                     <tr><td>--gooey-border</td><td>Border color</td></tr>
                     <tr><td>--gooey-border-width</td><td>Border width</td></tr>
-                    <tr><td>--gooey-title-{'{default,success,error,warning,info,loading}'}</td><td>Title color per phase</td></tr>
+                    <tr><td>--gooey-title-text</td><td>Title text</td></tr>
+                    <tr><td>--gooey-title-{'{default,success,error,warning,info,loading}'}</td><td>Icon dot color per phase</td></tr>
                     <tr><td>--gooey-description</td><td>Description text</td></tr>
                     <tr><td>--gooey-timestamp</td><td>Timestamp text</td></tr>
                     <tr><td>--gooey-action-{'{default,success,error,warning,info}'}-{'{bg,fg,bg-hover,bg-active}'}</td><td>Action button colors per phase</td></tr>
@@ -1498,14 +1502,14 @@ export function Toaster() {
                 <pre><code>{`:root {
   --gooey-fill: #ffffff;
   --gooey-border: #e5e7eb;
-  --gooey-title-default: #111827;
+  --gooey-title-text: #111827;
   --gooey-description: #6b7280;
 }
 
 .dark {
   --gooey-fill: #18181b;
   --gooey-border: #27272a;
-  --gooey-title-default: #fafafa;
+  --gooey-title-text: #fafafa;
   --gooey-description: #a1a1aa;
 }`}</code></pre>
                 <h4 style={{ marginTop: 20, fontSize: 13 }}>Tailwind / shadcn tokens</h4>
@@ -1518,7 +1522,7 @@ export function Toaster() {
   --gooey-fill: var(--popover);
   --gooey-border: var(--border);
   --gooey-border-width: 1px;
-  --gooey-title-default: var(--popover-foreground);
+  --gooey-title-text: var(--popover-foreground);
   --gooey-description: var(--muted-foreground);
 }`}</code></pre>
                 <p>

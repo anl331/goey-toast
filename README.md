@@ -423,7 +423,8 @@ For full control, override the public CSS variables. The library only sets priva
 | -------- | -------- |
 | `--gooey-fill` | Toast background (blob and close button) |
 | `--gooey-border`, `--gooey-border-width` | Border color and width |
-| `--gooey-title-{default,success,error,warning,info,loading}` | Title color per phase |
+| `--gooey-title-text` | Title text |
+| `--gooey-title-{default,success,error,warning,info,loading}` | Icon dot color per phase |
 | `--gooey-description`, `--gooey-timestamp` | Description and timestamp text |
 | `--gooey-action-{default,success,error,warning,info}-{bg,fg,bg-hover,bg-active}` | Action button colors per phase |
 | `--gooey-progress-{default,success,error,warning,info}`, `--gooey-progress-track` | Progress bar and its track |
@@ -438,7 +439,7 @@ Tailwind / shadcn example, mapping to your design tokens (follows the `.dark` cl
   --gooey-fill: var(--popover);
   --gooey-border: var(--border);
   --gooey-border-width: 1px;
-  --gooey-title-default: var(--popover-foreground);
+  --gooey-title-text: var(--popover-foreground);
   --gooey-description: var(--muted-foreground);
 }
 ```

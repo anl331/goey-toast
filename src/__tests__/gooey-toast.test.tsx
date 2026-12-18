@@ -36,7 +36,9 @@ describe('Icon components', () => {
     expect(svg).toBeInTheDocument()
     expect(svg.getAttribute('width')).toBe('18')
     expect(svg.getAttribute('height')).toBe('18')
-    expect(svg.getAttribute('stroke')).toBe('currentColor')
+    // Solid dot in the type color (currentColor) with a white glyph
+    expect(svg.querySelector('circle')!.getAttribute('fill')).toBe('currentColor')
+    expect(svg.getAttribute('stroke')).toBe('#ffffff')
   })
 
   it('ErrorIcon renders an SVG with correct size and stroke', () => {
@@ -45,7 +47,9 @@ describe('Icon components', () => {
     expect(svg).toBeInTheDocument()
     expect(svg.getAttribute('width')).toBe('18')
     expect(svg.getAttribute('height')).toBe('18')
-    expect(svg.getAttribute('stroke')).toBe('currentColor')
+    // Solid dot in the type color (currentColor) with a white glyph
+    expect(svg.querySelector('circle')!.getAttribute('fill')).toBe('currentColor')
+    expect(svg.getAttribute('stroke')).toBe('#ffffff')
   })
 
   it('WarningIcon renders an SVG with correct size and stroke', () => {
@@ -54,7 +58,9 @@ describe('Icon components', () => {
     expect(svg).toBeInTheDocument()
     expect(svg.getAttribute('width')).toBe('18')
     expect(svg.getAttribute('height')).toBe('18')
-    expect(svg.getAttribute('stroke')).toBe('currentColor')
+    // Solid dot in the type color (currentColor) with a white glyph
+    expect(svg.querySelector('circle')!.getAttribute('fill')).toBe('currentColor')
+    expect(svg.getAttribute('stroke')).toBe('#ffffff')
   })
 
   it('InfoIcon renders an SVG with correct size and stroke', () => {
@@ -63,7 +69,9 @@ describe('Icon components', () => {
     expect(svg).toBeInTheDocument()
     expect(svg.getAttribute('width')).toBe('18')
     expect(svg.getAttribute('height')).toBe('18')
-    expect(svg.getAttribute('stroke')).toBe('currentColor')
+    // Solid dot in the type color (currentColor) with a white glyph
+    expect(svg.querySelector('circle')!.getAttribute('fill')).toBe('currentColor')
+    expect(svg.getAttribute('stroke')).toBe('#ffffff')
   })
 
   it('SpinnerIcon renders an SVG with spin animation', () => {

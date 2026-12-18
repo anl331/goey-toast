@@ -20,6 +20,7 @@ export const SuccessIcon: FC<SuccessIconProps> = ({ size = 20, className }) => (
   >
     {/* Solid dot in the type's color, white glyph on top */}
     <circle cx="12" cy="12" r="12" fill="currentColor" stroke="none" />
+    <ellipse className="gooey-iconGloss" cx="12" cy="6.5" rx="7.5" ry="4" fill="#ffffff" stroke="none" />
     <path d="M7.5 12.5l3 3 6-6.5" />
   </svg>
 )

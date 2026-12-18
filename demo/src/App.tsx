@@ -148,6 +148,7 @@ function App() {
   const [bPreset, setBPreset] = useState<AnimationPresetName | null>(null)
   const [bTheme, setBTheme] = useState<'light' | 'dark' | 'system'>('light')
   const [bShowProgress, setBShowProgress] = useState(true)
+  const [bGlass, setBGlass] = useState(false)
   const [bCloseOnEscape, setBCloseOnEscape] = useState(true)
   const [bShowTimestamp, setBShowTimestamp] = useState(true)
   const [bCloseButton, setBCloseButton] = useState<boolean | 'top-left' | 'top-right'>(false)
@@ -212,6 +213,7 @@ function App() {
 
     const toasterProps = [`position="${bPosition}"`]
     if (bTheme !== 'light') toasterProps.push(`theme="${bTheme}"`)
+    if (bGlass) toasterProps.push('glass')
     if (!bShowProgress) toasterProps.push('showProgress={false}')
     if (!bSound) toasterProps.push('sound={false}')
     else if (bSoundFile) toasterProps.push('sound="/notify.wav"')
@@ -261,6 +263,7 @@ function App() {
         showProgress={bShowProgress}
         closeOnEscape={bCloseOnEscape}
         closeButton={bCloseButton}
+        glass={bGlass}
         sound={bSound ? (bSoundFile ? '/notify.wav' : true) : false}
       />
 
@@ -339,7 +342,8 @@ function App() {
                 <li>Upgrade: uninstall <code>framer-motion</code>, run <code>npm install motion</code>, and switch any direct imports to <code>motion/react</code> (<a href="https://motion.dev/docs/react-upgrade-guide" target="_blank" rel="noreferrer">upgrade guide</a>)</li>
                 <li>The shadcn registry wrapper now installs <code>motion</code>; no animation behavior changed (<a href="https://github.com/anl331/goey-toast/pull/25" target="_blank" rel="noreferrer">#25</a>, thanks @killian-dv)</li>
                 <li>New "sugar glass" look: ink titles with a solid color dot, retuned palette, hairline edge and layered shadow that follow the goo, solid high-contrast buttons, and a fading progress bar</li>
-                <li>Stacked toasts form a clean "candy deck"; hover to fan them out</li>
+                <li>Stacked toasts form a clean "candy deck" that peeks upward; hover to fan them out, and they leave one by one</li>
+                <li>New opt-in <code>glass</code> prop for the "sugar glass" finish</li>
                 <li>Theming: <code>--gooey-title-text</code> sets title text; <code>--gooey-title-{'{type}'}</code> now colors the icon dot</li>
                 <li>Screen readers now announce each toast once (it was read twice)</li>
                 <li>Close button: always visible on touch screens, a larger hit area, and a clear keyboard focus ring</li>
@@ -1004,6 +1008,16 @@ function App() {
                 </div>
               )}
 
+              {/* Sugar glass */}
+              <div className="builder-row">
+                <div className="toggle-row">
+                  <span className="toggle-row-label">Sugar Glass</span>
+                  <button className="toggle" data-on={bGlass} onClick={() => setBGlass(!bGlass)}>
+                    <div className="toggle-knob" />
+                  </button>
+                </div>
+              </div>
+
               {/* Close Button */}
               <div className="builder-row">
                 <div className="toggle-row">
@@ -1329,6 +1343,7 @@ gooeyToast.success('Deployed', {
                     <tr><td>preset</td><td>AnimationPresetName</td><td>—</td><td>Named animation preset (smooth, bouncy, subtle, snappy)</td></tr>
                     <tr><td>showTimestamp</td><td>boolean</td><td>true</td><td>Show/hide timestamp on all toasts globally</td></tr>
                     <tr><td>closeButton</td><td>boolean | 'top-left' | 'top-right'</td><td>false</td><td>Show close button on hover</td></tr>
+                    <tr><td>glass</td><td>boolean</td><td>false</td><td>Sugar glass finish: glossy sheen, beveled icon dot, raised buttons</td></tr>
                     <tr><td>dir</td><td>'ltr' | 'rtl'</td><td>'ltr'</td><td>Layout direction</td></tr>
                     <tr><td>sound</td><td>boolean | string | Record</td><td>true</td><td>true = built-in tone per type; string = audio file URL for every type; object = per-type URLs with an optional default fallback</td></tr>
                     <tr><td>soundVolume</td><td>number</td><td>0.4</td><td>Sound volume from 0 to 1</td></tr>

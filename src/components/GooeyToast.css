@@ -49,6 +49,37 @@
 .gooey-wrapper { --_gooey-deck-tint: #17150F; }
 .gooey-wrapper[data-theme="dark"] { --_gooey-deck-tint: #ffffff; }
 .gooey-blobPath { transition: fill 0.25s ease; }
+/* The deck always peeks upward, like a stack of cards behind the front one.
+   Sonner already does this for bottom positions; for top positions it peeks
+   down, so flip the lift for collapsed back toasts only (the expanded layout
+   uses --offset and is unaffected). */
+[data-sonner-toast][data-y-position="top"][data-expanded="false"][data-front="false"] {
+  /* Small peeks (about 6px per layer) so two layers fit inside the toaster
+     offset instead of jamming against the top edge of the screen. */
+  --lift-amount: calc(-0.45 * var(--gap));
+}
+
+/* Exit: a small dip toward the screen, then away, so leaving feels physical.
+   Dismiss-all staggers the cards (see dismissGooeyToast). */
+[data-sonner-toast][data-removed="true"] .gooey-wrapper {
+  animation: gooey-exit-top 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+[data-sonner-toast][data-y-position="bottom"][data-removed="true"] .gooey-wrapper {
+  animation-name: gooey-exit-bottom;
+}
+@keyframes gooey-exit-top {
+  0% { transform: translateY(0); opacity: 1; }
+  35% { transform: translateY(5px); opacity: 1; }
+  100% { transform: translateY(-14px); opacity: 0; }
+}
+@keyframes gooey-exit-bottom {
+  0% { transform: translateY(0); opacity: 1; }
+  35% { transform: translateY(-5px); opacity: 1; }
+  100% { transform: translateY(14px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toast][data-removed="true"] .gooey-wrapper { animation: none; }
+}
 [data-sonner-toast][data-expanded="false"][data-front="false"] .gooey-content,
 [data-sonner-toast][data-expanded="false"][data-front="false"] .gooey-closeButton {
   opacity: 0;
@@ -474,6 +505,50 @@
 }
 .gooey-closeButton:active {
   transform: scale(0.95);
+}
+
+/* ============================================
+   Sugar glass finish (opt-in: <GooeyToaster glass />)
+   Default toasts are flat; glass adds a vertical sheen on the blob, a
+   beveled icon dot and raised, glossy buttons. Colors still come from the
+   --gooey-* variables, so theming works the same.
+   ============================================ */
+.gooey-glassStopTop { stop-color: var(--_gooey-glass-top); }
+.gooey-glassStopBottom { stop-color: var(--_gooey-glass-bottom); }
+.gooey-wrapper {
+  --_gooey-glass-top: var(--gooey-fill, var(--_gooey-fill));
+  --_gooey-glass-bottom: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 95%, #17150F);
+}
+.gooey-wrapper[data-theme="dark"] {
+  --_gooey-glass-top: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 88%, #ffffff);
+  --_gooey-glass-bottom: var(--gooey-fill, var(--_gooey-fill));
+}
+[data-gooey-glass] .gooey-blobPath { fill: var(--_gooey-glass-fill); }
+
+.gooey-iconGloss { opacity: 0; }
+[data-gooey-glass] .gooey-iconGloss { opacity: 0.28; }
+[data-gooey-glass] .gooey-iconWrapper svg {
+  filter: drop-shadow(0 1px 1px rgba(23, 21, 15, 0.18));
+}
+
+[data-gooey-glass] .gooey-actionButton {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3),
+              inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+              0 1px 2px rgba(23, 21, 15, 0.12),
+              0 4px 10px -4px rgba(23, 21, 15, 0.3);
+}
+[data-gooey-glass] .gooey-actionButton:active {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+[data-gooey-glass] .gooey-actionDefault {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 100%);
+}
+[data-gooey-glass] .gooey-wrapper[data-theme="dark"] .gooey-actionDefault {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 100%);
+}
+[data-gooey-glass] .gooey-closeButton {
+  background-image: linear-gradient(180deg, var(--_gooey-glass-top), var(--_gooey-glass-bottom));
 }
 
 /* ============================================

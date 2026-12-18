@@ -135,4 +135,6 @@ export interface GooeyToasterProps {
   sound?: GooeySoundOption
   /** Sound volume from 0 to 1 (default 0.4). */
   soundVolume?: number
+  /** "Sugar glass" finish: glossy sheen on the toast, beveled icon dot and raised buttons (default false). */
+  glass?: boolean
 }

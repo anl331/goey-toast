@@ -425,6 +425,8 @@ function createGooeyToast(
   return toastId
 }
 
+const DISMISS_STAGGER_MS = 70
+
 function dismissGooeyToast(idOrFilter?: string | number | DismissFilter) {
   if (idOrFilter != null && typeof idOrFilter === 'object') {
     // Dismiss by type filter
@@ -457,13 +459,23 @@ function dismissGooeyToast(idOrFilter?: string | number | DismissFilter) {
     // Dismiss from Sonner — unmount cleanup in GooeyToastWrapper handles activeIds + queue
     toast.dismiss(idOrFilter)
   } else {
-    // Dismiss all: mark all active as manual dismiss, clear queue and dismiss
-    for (const id of _activeIds.keys()) {
+    // Dismiss all: mark all active as manual dismiss, clear queue, then let the
+    // cards leave one after another, front (newest) first, for a staggered exit.
+    const ids = [..._activeIds.keys()].reverse()
+    for (const id of ids) {
       _manualDismissFlags.add(id)
     }
     _queue.length = 0
     _activeIds.clear()
-    toast.dismiss()
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced || ids.length <= 1) {
+      toast.dismiss()
+      return
+    }
+    ids.forEach((id, i) => {
+      if (i === 0) toast.dismiss(id)
+      else setTimeout(() => toast.dismiss(id), i * DISMISS_STAGGER_MS)
+    })
   }
 }
 

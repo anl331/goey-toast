@@ -194,6 +194,23 @@ describe('gooeyToast API', () => {
   it('has update method as a function', () => {
     expect(typeof gooeyToast.update).toBe('function')
   })
+
+  it('dismiss() with no id lets the cards leave one by one, newest first', () => {
+    vi.useFakeTimers()
+    _resetQueue()
+    const a = gooeyToast.success('A')
+    const b = gooeyToast.success('B')
+    const c = gooeyToast.success('C')
+    vi.mocked(toast.dismiss).mockClear()
+
+    gooeyToast.dismiss()
+    expect(vi.mocked(toast.dismiss).mock.calls).toEqual([[c]])
+    vi.advanceTimersByTime(70)
+    expect(vi.mocked(toast.dismiss).mock.calls).toEqual([[c], [b]])
+    vi.advanceTimersByTime(70)
+    expect(vi.mocked(toast.dismiss).mock.calls).toEqual([[c], [b], [a]])
+    vi.useRealTimers()
+  })
 })
 
 describe('gooeyToast.promise', () => {

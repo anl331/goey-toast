@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Progress bar: 4px, rounded, fades from the type color to a lighter tint
 - Even 16px padding inside the expanded body (it was 10px at the sides)
 - Collapsed stack is a "candy deck": toasts behind the front one show only their shape, tinted one step deeper per layer; hovering the stack brings their content back
+- New opt-in `glass` prop on `GooeyToaster`: "sugar glass" finish with a glossy sheen on the blob, a beveled icon dot and raised buttons. Off by default (flat)
+- The deck peeks upward at every position (top positions used to peek down), with small 6px layers at the top so it never jams against the screen edge
+- Exit: toasts dip slightly toward the screen, then leave; `gooeyToast.dismiss()` lets the cards leave one by one (70ms apart, newest first; instant with reduced motion)
 
 ### Fixed
 

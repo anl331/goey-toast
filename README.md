@@ -241,6 +241,7 @@ Props for the `<GooeyToaster />` component.
 | `preset`     | `AnimationPresetName`                 | --               | Animation preset for all toasts               |
 | `closeOnEscape` | `boolean`                          | `true`           | Dismiss most recent toast on Escape key       |
 | `closeButton`  | `boolean \| 'top-left' \| 'top-right'` | `false`       | Show close button on hover                    |
+| `glass`        | `boolean`                             | `false`       | Sugar glass finish: glossy sheen, beveled icon dot, raised buttons |
 | `showProgress` | `boolean`                           | `true`           | Show countdown progress bar on all toasts     |
 | `maxQueue`   | `number`                              | `Infinity`       | Maximum queued toasts                         |
 | `queueOverflow` | `'drop-oldest' \| 'drop-newest'`   | `'drop-oldest'`  | Queue overflow strategy                       |

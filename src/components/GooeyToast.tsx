@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useLayoutEffect as useLayoutEffectOrig, useCallback, useMemo, useSyncExternalStore, type FC, type ReactNode } from 'react'
+import { useRef, useState, useEffect, useLayoutEffect as useLayoutEffectOrig, useCallback, useMemo, useSyncExternalStore, useId, type FC, type ReactNode } from 'react'
 import { motion, AnimatePresence, animate } from 'motion/react'
 import { toast as sonnerToast } from 'sonner'
 import type { GooeyToastAction, GooeyToastClassNames, GooeyToastPhase, GooeyToastTimings, GooeyToastType } from '../types'
@@ -1222,6 +1222,9 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   const handleMouseEnter = useCallback(() => { hoveredRef.current = true; setHovered(true) }, [])
   const handleMouseLeave = useCallback(() => { hoveredRef.current = false; setHovered(false) }, [])
 
+  // useId gives ":r0:"-style ids; colons would break url(#id)
+  const glassId = `gooey-glass-${useId().replace(/:/g, '')}`
+
   return (
     <div ref={wrapperRef} className={`${styles.wrapper}${classNames?.wrapper ? ` ${classNames.wrapper}` : ''}`} style={wrapperStyle} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} data-center={isCenter || undefined} data-theme={theme}>
       {/* SVG background — overflow visible, path controls shape */}
@@ -1229,9 +1232,17 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         className={styles.blobSvg}
         aria-hidden
       >
+        {/* Sheen for the opt-in glass finish; only used when CSS points fill at it */}
+        <defs>
+          <linearGradient id={glassId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className={styles.glassStopTop} />
+            <stop offset="1" className={styles.glassStopBottom} />
+          </linearGradient>
+        </defs>
         <path
           ref={pathRef}
           className={styles.blobPath}
+          style={{ '--_gooey-glass-fill': `url(#${glassId})` } as React.CSSProperties}
         />
       </svg>
 

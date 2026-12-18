@@ -28,7 +28,7 @@ Peer deps (must exist in the host app):
 | ------------- | --------- |
 | react         | >= 18.0.0 |
 | react-dom     | >= 18.0.0 |
-| motion        | >= 11.0.0 |
+| motion        | >= 11.11.12 |
 
 ### shadcn/ui projects
 

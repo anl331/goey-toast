@@ -35,6 +35,11 @@ describe('GooeyToaster', () => {
     expect(container).toBeDefined()
   })
 
+  it("turns off Sonner's live region so toasts are announced once", () => {
+    const { getByTestId } = render(<GooeyToaster />)
+    expect(getByTestId('sonner-toaster').getAttribute('aria-live')).toBe('off')
+  })
+
   it('renders with custom position', () => {
     const { container } = render(<GooeyToaster position="top-center" />)
     expect(container).toBeDefined()

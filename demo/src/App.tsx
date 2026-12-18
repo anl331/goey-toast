@@ -338,6 +338,8 @@ function App() {
                 <li><strong>Breaking:</strong> the <code>framer-motion</code> peer dependency is replaced by <a href="https://motion.dev" target="_blank" rel="noreferrer"><code>motion</code></a> <code>&gt;=11.11.12</code>, the first release that ships <code>motion/react</code></li>
                 <li>Upgrade: uninstall <code>framer-motion</code>, run <code>npm install motion</code>, and switch any direct imports to <code>motion/react</code> (<a href="https://motion.dev/docs/react-upgrade-guide" target="_blank" rel="noreferrer">upgrade guide</a>)</li>
                 <li>The shadcn registry wrapper now installs <code>motion</code>; no animation behavior changed (<a href="https://github.com/anl331/goey-toast/pull/25" target="_blank" rel="noreferrer">#25</a>, thanks @killian-dv)</li>
+                <li>Screen readers now announce each toast once (it was read twice)</li>
+                <li>Close button: always visible on touch screens, a larger hit area, and a clear keyboard focus ring</li>
               </ul>
             </div>
           </div>

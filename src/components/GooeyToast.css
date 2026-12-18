@@ -404,11 +404,25 @@
   opacity: 1;
   pointer-events: auto;
 }
-.gooey-closeButton:focus,
+/* Invisible 28px hit area around the 20px button (WCAG 2.5.8 asks for 24px) */
+.gooey-closeButton::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+/* Touch screens have no hover, so keep the button reachable */
+@media (hover: none) {
+  .gooey-closeButton {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .gooey-closeButton:focus-visible {
   opacity: 1;
   pointer-events: auto;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.15);
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 .gooey-closeButton:hover {
   transform: scale(1.15);

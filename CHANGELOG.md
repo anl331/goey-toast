@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING:** Replaced `framer-motion` peer dependency with [`motion`](https://motion.dev) (`>=11.11.12`, the first release that ships `motion/react`). Host apps must uninstall `framer-motion`, install `motion`, and use `motion/react` imports if they reference Motion directly. goey-toast internals now import from `motion/react`.
 
+### Fixed
+
+- Screen readers announced each toast more than once: the toast element and Sonner's `<section>` were both live regions on top of the `GooeyToaster` announcer. The toast no longer sets `role` / `aria-live`, and `GooeyToaster` sets Sonner's section to `aria-live="off"`; the announcer is the single source
+- Close button: always visible on touch screens (it only appeared on hover), a 28px hit area around the 20px button, and a visible `:focus-visible` outline in place of a faint shadow
+
 ## [0.6.0] - 2026-11-09
 
 ### Added

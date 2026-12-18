@@ -125,6 +125,12 @@ export function GooeyToaster({
     if (!root) return
     // Sonner renders a persistent <section>; its <ol data-sonner-toaster> children come and go.
     const section = root.querySelector('section') ?? root
+    // Sonner makes its <section> a polite live region. AriaLiveAnnouncer already
+    // announces every toast (with the right politeness), so turn Sonner's off or
+    // screen readers read each toast twice.
+    // ponytail: DOM tweak on Sonner's element; Sonner sets the attribute once on mount
+    // and never changes it. Revisit if Sonner adds a prop for this.
+    if (section !== root) section.setAttribute('aria-live', 'off')
     const findOl = () => section.querySelector<HTMLElement>('[data-sonner-toaster]')
     let expandObs: MutationObserver | null = null
     let currentOl: HTMLElement | null = null

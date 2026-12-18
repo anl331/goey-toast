@@ -510,13 +510,12 @@ describe('gooeyToast.update', () => {
 
   it('updates the type of an active toast', () => {
     const { id } = createAndRenderToast('Notification')
-    // Default type renders with role="status"
-    expect(screen.getByRole('status')).toBeInTheDocument()
+    // The type's color class sits on the header that wraps the title
+    expect(screen.getByText('Notification').closest('.gooey-titleDefault')).not.toBeNull()
 
     act(() => { gooeyToast.update(id, { type: 'error' }) })
 
-    // Error type renders with role="alert"
-    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.getByText('Notification').closest('.gooey-titleError')).not.toBeNull()
   })
 
   it('updates the action of an active toast', () => {

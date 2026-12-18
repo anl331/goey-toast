@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@vercel/analytics": "^1.6.1",
-    "framer-motion": "^12.34.0",
+    "motion": "^15.0.1",
     "goey-toast": "file:..",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

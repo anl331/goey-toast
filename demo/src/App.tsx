@@ -527,7 +527,7 @@ function App() {
                 <li>Configurable display duration and animation timings</li>
                 <li>Custom fill color, border color, and border width</li>
                 <li>CSS class overrides via <code>classNames</code> prop</li>
-                <li>Built on Sonner and Framer Motion</li>
+                <li>Built on Sonner and Motion</li>
               </ul>
             </div>
           </div>
@@ -1063,7 +1063,7 @@ function App() {
                 <p>
                   Requires <span className="inline-code">react</span>,{' '}
                   <span className="inline-code">react-dom</span>, and{' '}
-                  <span className="inline-code">framer-motion</span> as peer dependencies.
+                  <span className="inline-code">motion</span> as peer dependencies.
                 </p>
               </div>
             </div>

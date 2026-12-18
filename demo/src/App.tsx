@@ -329,6 +329,21 @@ function App() {
 
           <div className="changelog-entry">
             <div className="changelog-version">
+              <span className="changelog-tag">v0.7.0</span>
+              <span className="changelog-date">Dec 18, 2026</span>
+            </div>
+            <div className="changelog-body">
+              <h4>Motion (motion/react) Migration</h4>
+              <ul>
+                <li><strong>Breaking:</strong> the <code>framer-motion</code> peer dependency is replaced by <a href="https://motion.dev" target="_blank" rel="noreferrer"><code>motion</code></a> <code>&gt;=11.11.12</code>, the first release that ships <code>motion/react</code></li>
+                <li>Upgrade: uninstall <code>framer-motion</code>, run <code>npm install motion</code>, and switch any direct imports to <code>motion/react</code> (<a href="https://motion.dev/docs/react-upgrade-guide" target="_blank" rel="noreferrer">upgrade guide</a>)</li>
+                <li>The shadcn registry wrapper now installs <code>motion</code>; no animation behavior changed (<a href="https://github.com/anl331/goey-toast/pull/25" target="_blank" rel="noreferrer">#25</a>, thanks @killian-dv)</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="changelog-entry">
+            <div className="changelog-version">
               <span className="changelog-tag">v0.6.0</span>
               <span className="changelog-date">Nov 9, 2026</span>
             </div>
@@ -540,7 +555,7 @@ function App() {
           {/* Hero */}
           <div className="hero">
             <div className="hero-badge">
-              <span /> v0.6.0
+              <span /> v0.7.0
             </div>
             <h1 ref={heroTitleRef} className={heroLanding ? 'hero-title--landing' : ''}>gooey-toast <img src="/mascot.png" alt="mascot" className={`hero-mascot${heroLanding ? ' hero-mascot--landing' : ''}`} /></h1>
             <p className="hero-description">

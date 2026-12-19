@@ -500,6 +500,7 @@ export function createNotificationPresets(api: PresetApi) {
     type: 'default',
     icon: <Avatar name={o.from} src={o.avatar} />,
     description: <MessageBody o={o} done={done} />,
+    showProgress: false,
   }))
 
   const call = (o: GooeyCallOptions) => open(o, Infinity, done => ({

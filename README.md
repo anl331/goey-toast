@@ -290,7 +290,7 @@ Configuration for `gooeyToast.promise()`.
 
 ## Notification presets
 
-Ready-made toasts for common notifications. Each returns the toast id, and each button closes the toast after running its callback. `call` and `permission` stay open until acted on; `message`, `share` and `appUpdate` stay open 8s; the rest use the normal timer. `call`, `share`, `appUpdate` and `steps` show no countdown bar. Pass `duration` (ms, or `Infinity`) to change it. Avatars take an image URL or initials.
+Ready-made toasts for common notifications. Each returns the toast id, and each button closes the toast after running its callback. `call` and `permission` stay open until acted on; `message`, `share` and `appUpdate` stay open 8s; the rest use the normal timer. `message`, `call`, `share`, `appUpdate` and `steps` show no countdown bar. Pass `duration` (ms, or `Infinity`) to change it. Avatars take an image URL or initials.
 
 ```tsx
 gooeyToast.message({ from: 'Maya Chen', text: 'Can we push the review to 3:30?', time: '2m', onReply, onMarkRead })

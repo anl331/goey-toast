@@ -2,7 +2,7 @@ import { HeroField } from './HeroField'
 import { RotatingHeadline } from './Headline'
 import { Playground } from './Playground'
 import { ArrowRightIcon, CheckIcon, CopyIcon } from './icons'
-import { HERO_FIRE, useCopy, VERSION } from './site'
+import { useCopy, VERSION } from './site'
 import type { Page, SiteTheme, ToastTarget } from './site'
 import type { Builder } from './builder'
 
@@ -17,6 +17,27 @@ interface HomeProps {
 }
 
 const INSTALL = 'npm i goey-toast'
+
+// Hero CTA: glide to the Playground preview, then click its Success example
+// once the preview is on screen, so the toast lands where it can be seen.
+function playSuccess() {
+  const preview = document.querySelector('#playground .preview')
+  const chip = document.querySelector<HTMLButtonElement>('#playground .chips .chip')
+  if (!preview || !chip) return
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  preview.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
+  let done = false
+  const go = () => {
+    if (done) return
+    done = true
+    io.disconnect()
+    clearTimeout(fallback)
+    chip.click()
+  }
+  const io = new IntersectionObserver(([e]) => e.intersectionRatio >= 0.9 && go(), { threshold: 0.9 })
+  io.observe(preview)
+  const fallback = setTimeout(go, 1500) // ponytail: in case the preview never reaches 90% (tiny screens)
+}
 
 export function Home({ setPage, siteTheme, b, set, setB, toastTarget, setToastTarget }: HomeProps) {
   const install = useCopy()
@@ -35,7 +56,7 @@ export function Home({ setPage, siteTheme, b, set, setB, toastTarget, setToastTa
                 <span className="install-cmd">{INSTALL}</span>
                 <span className="install-icon">{install.copied ? <CheckIcon size={16} /> : <CopyIcon />}</span>
               </button>
-              <button type="button" className="btn-outline" onClick={() => document.dispatchEvent(new Event(HERO_FIRE))}>
+              <button type="button" className="btn-outline" onClick={playSuccess}>
                 Fire a toast <ArrowRightIcon />
               </button>
             </div>

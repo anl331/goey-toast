@@ -28,8 +28,6 @@ export function useToastTarget() {
 }
 
 export const VERSION = 'v1.0.0'
-/** DOM event the hero CTA dispatches to fire a decorative hero toast. */
-export const HERO_FIRE = 'hero:fire'
 export const GITHUB_URL = 'https://github.com/anl331/goey-toast'
 export const NPM_URL = 'https://www.npmjs.com/package/goey-toast'
 export const COFFEE_URL = 'https://www.buymeacoffee.com/gxWiwwHU0P'

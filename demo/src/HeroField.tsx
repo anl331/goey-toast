@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { GooeyToast } from 'goey-toast/internal'
 import type { GooeyToastProps } from 'goey-toast/internal'
-import { HERO_FIRE } from './site'
 
 /*
  * Hero "every corner is live": real toasts (the library component, not a
@@ -57,9 +56,10 @@ const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]
 // Orb box (the area a toast may grow into) and the estimated toast size per
 // kind, used for placement.
 const ORB = { w: 360, h: 180 }
+const SHADOW = 28 // elevated drop shadow below a toast
 const SIZE: Record<Kind, { w: number; h: number }> = {
   pill: { w: 250, h: 44 },
-  card: { w: 330, h: 140 },
+  card: { w: 330, h: 170 }, // tallest: description + action
   stack: { w: 260, h: 64 },
 }
 
@@ -507,8 +507,9 @@ export function HeroField({ children }: { children: ReactNode }) {
       bottom: Math.max(...rs.map((r) => r.bottom)),
     }
     return {
-      // Toasts may hang a little below the hero, over the next section.
-      field: { w: h.width, h: h.height + 40 },
+      // Toasts may hang a little below the hero, but never below the first
+      // screen: at scroll 0 the whole grown card and its shadow stay visible.
+      field: { w: h.width, h: Math.min(h.height + 40, window.innerHeight - (h.top + window.scrollY) - SHADOW) },
       copy: { l: c.left - h.left, t: c.top - h.top, r: c.right - h.left, b: c.bottom - h.top },
     }
   }, [])
@@ -530,6 +531,8 @@ export function HeroField({ children }: { children: ReactNode }) {
       if (at) {
         s = s ?? firedScenario()
         spot = spotAt(at.x, Math.max(at.y, 40), s.kind, g.field, g.copy, scale) // keep shadows clear of the nav
+        const over = spot.box.b - (g.field.h - 4) // and the fully grown card on screen
+        if (over > 0) spot = { ...spot, y: spot.y - over, box: { ...spot.box, t: spot.box.t - over, b: spot.box.b - over } }
       } else {
         const taken = live.current.map((o) => o.spot.box)
         for (let i = 0; i < 3 && !spot; i++) {
@@ -635,13 +638,6 @@ export function HeroField({ children }: { children: ReactNode }) {
       root.disconnect()
     }
   }, [])
-
-  // The hero CTA ("Fire a toast") asks for one with a DOM event.
-  useEffect(() => {
-    const fire = () => void spawn(firedScenario())
-    document.addEventListener(HERO_FIRE, fire)
-    return () => document.removeEventListener(HERO_FIRE, fire)
-  }, [spawn])
 
   // Clicking empty hero space fires a toast right there.
   const onClick = (e: ReactMouseEvent) => {

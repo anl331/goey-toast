@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { GooeyToast } from 'goey-toast/internal'
 import type { GooeyToastProps } from 'goey-toast/internal'
+import { createNotificationPresets } from 'goey-toast/presets'
 
 /*
  * Hero "every corner is live": real toasts (the library component, not a
  * mock) float on a ring around the centered copy. Each one spawns at a fresh
  * spot (rejection-sampled against the copy and the toasts already alive),
- * tilts a little, drifts gently, plays one scenario and leaves. 3–5 are alive
+ * tilts a little, drifts gently, plays one scenario and leaves. 2–3 are alive
  * at once, staggered. Scenarios come from a shuffled bag that covers the
  * library's features, so a visitor sees every variation within ~30s.
  *
@@ -23,13 +24,13 @@ import type { GooeyToastProps } from 'goey-toast/internal'
  * static scattered composition; phones get fewer, smaller toasts.
  */
 
-type Spec = Pick<GooeyToastProps, 'title' | 'type' | 'phase' | 'description' | 'action' | 'progress' | 'showProgress' | 'showTimestamp'> & {
+type Spec = Pick<GooeyToastProps, 'title' | 'type' | 'phase' | 'description' | 'action' | 'icon' | 'progress' | 'showProgress' | 'showTimestamp'> & {
   duration?: number
 }
 type Item = Spec & { key: number; gone?: 'dip' | 'swipe' }
 type Side = 'left' | 'center' | 'right'
 type Vert = 'top' | 'bottom'
-type Kind = 'pill' | 'card' | 'stack'
+type Kind = 'pill' | 'card' | 'stack' | 'tall'
 
 interface Api {
   add: (s: Spec) => number
@@ -56,11 +57,12 @@ const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]
 // Orb box (the area a toast may grow into) and the estimated toast size per
 // kind, used for placement.
 const ORB = { w: 360, h: 180 }
-const SHADOW = 28 // elevated drop shadow below a toast
+const SHADOW = 56 // elevated drop shadow (0 14px 22px, ~46px) plus the orb drift
 const SIZE: Record<Kind, { w: number; h: number }> = {
   pill: { w: 250, h: 44 },
-  card: { w: 330, h: 170 }, // tallest: description + action
+  card: { w: 310, h: 170 }, // measured ~304 wide; tallest with description + action
   stack: { w: 260, h: 64 },
+  tall: { w: 320, h: 190 }, // notification presets (lists, avatars, buttons)
 }
 
 // ---------------------------------------------------------------------------
@@ -82,6 +84,73 @@ async function pill(z: Api, s: Spec, rest = 2600, exit: 'dip' | 'swipe' = 'dip')
   const k = z.add(s)
   await z.sleep(rest)
   await z.leave(k, exit)
+}
+
+// Notification presets, built by the library's own preset code. The api here
+// only captures what a preset would show; the toast is inert, so its buttons
+// never run, and the scenario (not the preset's timer) decides when it closes.
+type Captured = Pick<Spec, 'title' | 'type' | 'icon' | 'description'>
+type Presets = ReturnType<typeof createNotificationPresets>
+function capture(run: (p: Presets) => unknown): Captured {
+  let out: Captured = { title: '', type: 'default' }
+  const api = { dismiss: noop, update: noop, setTitleQuietly: noop }
+  run(createNotificationPresets({ ...api, show: (title, type, o) => ((out = { title, type, icon: o.icon, description: o.description }), 0) }))
+  return out
+}
+function captureUpdate(run: (p: Presets) => unknown): Partial<Captured> {
+  let out: Partial<Captured> = {}
+  const api = { show: () => 0, dismiss: noop, setTitleQuietly: noop }
+  run(createNotificationPresets({ ...api, update: (_id, u) => (out = { title: u.title, type: u.type, icon: u.icon, description: u.description }) }))
+  return out
+}
+
+/** A preset as a hero card: pill, open, rest, back to the pill, leave. */
+async function presetCard(z: Api, c: Captured, rest = 3400) {
+  const k = z.add({ title: c.title, type: c.type, phase: c.type, icon: c.icon })
+  await z.sleep(700)
+  z.set(k, { description: c.description })
+  await z.sleep(rest)
+  z.set(k, { description: undefined })
+  await z.sleep(1300)
+  await z.leave(k)
+}
+
+function presetScenarios(): Scenario[] {
+  const p = (name: string, build: (p: Presets) => unknown, rest?: number): Scenario => ({
+    name,
+    kind: 'tall',
+    run: (z) => presetCard(z, capture(build), rest),
+  })
+  return [
+    p('message', (g) => g.message({ from: pick(['Maya Chen', 'Leo Park', 'Sam Rivera']), text: pick(['Can we push the review to 3:30?', 'Pushed the fix, mind a quick look?', 'Lunch at noon? I found a new ramen spot.']), time: '2m', onReply: noop, onMarkRead: noop })),
+    p('call', (g) => g.call({ title: 'Design sync', people: [{ name: 'Ana Ruiz' }, { name: 'Leo Park' }, { name: 'Sam Rivera' }, { name: 'Kim Lee' }], live: new Date(Date.now() - 4 * 60_000), duration: 8000, onJoin: noop, onDecline: noop })),
+    p('share', (g) => g.share({ from: 'Ana Ruiz', note: 'Notes are on page 3.', file: { name: 'Q3 report.pdf', size: '2.4 MB', meta: '12 pages' }, onOpen: noop })),
+    p('app update', (g) => g.appUpdate({ version: '2.4', notes: ['Faster sync', 'Dark mode', '12 bug fixes'], size: '18 MB', onRestart: noop, onLater: noop })),
+    p('permission', (g) => g.permission({ title: 'Turn on notifications', text: 'Get a ping when someone mentions you.', duration: 8000, onAllow: noop, onDeny: noop })),
+    p('payment', (g) => g.payment({ amount: 1240, currency: 'USD', from: 'Northwind Studio', receipt: { id: 'INV-2041', method: 'Visa ••4242' } })),
+    p('achievement', (g) => g.achievement({ title: '7-day streak', text: 'You wrote every day this week.', badge: 7, days: [true, true, true, true, true, true, true], best: 12 })),
+    p('steps', (g) => g.steps({ title: 'Set up workspace', steps: [{ label: 'Create your account', done: true }, { label: 'Invite your team', done: true }, { label: 'Connect a calendar' }, { label: 'Send your first update' }], onStart: noop })),
+    {
+      name: 'offline to online',
+      kind: 'tall',
+      run: async (z) => {
+        const off = capture((g) => g.connection())
+        const k = z.add({ ...off, phase: 'warning' })
+        for (const s of [3, 2, 1]) {
+          z.set(k, { title: `${off.title} · retry in ${s}s` })
+          await z.sleep(1000)
+        }
+        z.set(k, { title: off.title })
+        await z.sleep(700)
+        const on = captureUpdate((g) => g.connection.online(0, { synced: 3 }))
+        z.set(k, { ...on, phase: 'success' })
+        await z.sleep(3000)
+        z.set(k, { description: undefined })
+        await z.sleep(1300)
+        await z.leave(k)
+      },
+    },
+  ]
 }
 
 const SCENARIOS: Scenario[] = [
@@ -248,10 +317,11 @@ const SCENARIOS: Scenario[] = [
       const k = z.add({ type: 'success', phase: 'success', title: 'Changes saved' })
       await z.sleep(700)
       z.set(k, { description: 'Synced across every device.', showProgress: true, duration })
-      await z.sleep(duration + 300) // the component collapses itself when the bar runs out
+      await z.sleep(duration + 1300) // it collapses itself when the bar runs out; leave once it is a pill
       await z.leave(k)
     },
   },
+  ...presetScenarios(),
 ]
 
 const FIRED: Spec[] = [
@@ -298,6 +368,7 @@ interface Spot {
   side: Side
   vert: Vert
   box: Box
+  scale: number
 }
 const hit = (a: Box, b: Box, pad: number) => a.l < b.r + pad && a.r > b.l - pad && a.t < b.b + pad && a.b > b.t - pad
 
@@ -307,17 +378,24 @@ function spotAt(x: number, y: number, kind: Kind, field: { w: number; h: number 
   const vert: Vert = y < (copy.t + copy.b) / 2 ? 'top' : 'bottom'
   const l = side === 'left' ? x : side === 'right' ? x - w : x - w / 2
   const t = vert === 'top' ? y : y - h
-  return { x, y, side, vert, box: { l, t, r: l + w, b: t + h } }
+  return { x, y, side, vert, box: { l, t, r: l + w, b: t + h }, scale }
 }
 
-function sample(kind: Kind, field: { w: number; h: number }, copy: Box, taken: Box[], scale: number): Spot | null {
-  for (let i = 0; i < 80; i++) {
-    const s = spotAt(rand(12, field.w - 12), rand(0, field.h), kind, field, copy, scale)
-    if (s.side === 'center' && kind !== 'pill') continue
-    if (s.box.l < 12 || s.box.r > field.w - 12 || s.box.t < 40 || s.box.b > field.h - 4) continue
-    if (hit(s.box, copy, 28)) continue
-    if (taken.some((b) => hit(s.box, b, 18))) continue
-    return s
+// Cards may shrink a little to fit a smaller first screen (never below 0.75,
+// so the text stays readable); pills keep their size.
+const fitScales = (kind: Kind, base: number) => (kind === 'pill' || kind === 'stack' ? [base] : [base, base * 0.9, base * 0.8].map((s) => Math.max(0.75, s)))
+
+/** A free spot: inside the first screen, clear of every copy part and of the live toasts. */
+function sample(kind: Kind, field: { w: number; h: number }, copy: Box, parts: Box[], taken: Box[], base: number): Spot | null {
+  for (const scale of fitScales(kind, base)) {
+    for (let i = 0; i < 300; i++) { // free space can be a thin band on small screens
+      const s = spotAt(rand(12, field.w - 12), rand(0, field.h), kind, field, copy, scale)
+      if (s.side === 'center' && kind !== 'pill') continue
+      if (s.box.l < 12 || s.box.r > field.w - 12 || s.box.t < 40 || s.box.b > field.h - 4) continue
+      if (parts.some((p) => hit(s.box, p, 24))) continue
+      if (taken.some((b) => hit(s.box, b, 18))) continue
+      return s
+    }
   }
   return null
 }
@@ -444,7 +522,8 @@ function Orb({ o, shared, onDone }: { o: OrbData; shared: Shared; onDone: (o: Or
       data-side={spot.side}
       data-vert={spot.vert}
       data-invert={o.scenario.invert || undefined}
-      style={{ left, top, '--rot': `${o.rot}deg`, '--drift': `${o.drift}s` } as CSSProperties}
+      // Scaled about its anchor, so the box sample() checked is the one drawn.
+      style={{ left, top, scale: spot.scale, transformOrigin: `${spot.side === 'left' ? 0 : spot.side === 'right' ? '100%' : '50%'} ${spot.vert === 'top' ? 0 : '100%'}`, '--rot': `${o.rot}deg`, '--drift': `${o.drift}s` } as CSSProperties}
       onMouseEnter={() => (hover.current = true)}
       onMouseLeave={() => (hover.current = false)}
     >
@@ -467,6 +546,7 @@ function Orb({ o, shared, onDone }: { o: OrbData; shared: Shared; onDone: (o: Or
                 phase={it.phase}
                 description={it.description}
                 action={it.action}
+                icon={it.icon}
                 progress={it.progress}
                 showProgress={!!it.showProgress}
                 showTimestamp={!!it.showTimestamp}
@@ -487,6 +567,7 @@ export function HeroField({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLElement>(null)
   const reduced = useMedia('(prefers-reduced-motion: reduce)')
   const narrow = useMedia('(max-width: 767px)')
+  const tablet = useMedia('(max-width: 1199px)')
   const [shared] = useState<Shared>(() => ({ paused: true }))
   const [orbs, setOrbs] = useState<OrbData[]>([])
   const [bag] = useState(makeBag)
@@ -499,7 +580,13 @@ export function HeroField({ children }: { children: ReactNode }) {
     const parts = hero ? [...hero.querySelectorAll('.hero-pill, .hero-title > span[aria-hidden], .hero-lede, .hero-actions > *, .hero-meta > *')] : []
     if (!hero || !parts.length) return null
     const h = hero.getBoundingClientRect()
-    const rs = parts.map((p) => p.getBoundingClientRect())
+    // Text bounds for the lede (a full-width block); the element box for the rest.
+    const rs = parts.map((p) => {
+      if (!p.matches('.hero-lede')) return p.getBoundingClientRect()
+      const range = document.createRange()
+      range.selectNodeContents(p)
+      return range.getBoundingClientRect()
+    })
     const c = {
       left: Math.min(...rs.map((r) => r.left)),
       top: Math.min(...rs.map((r) => r.top)),
@@ -511,6 +598,8 @@ export function HeroField({ children }: { children: ReactNode }) {
       // screen: at scroll 0 the whole grown card and its shadow stay visible.
       field: { w: h.width, h: Math.min(h.height + 40, window.innerHeight - (h.top + window.scrollY) - SHADOW) },
       copy: { l: c.left - h.left, t: c.top - h.top, r: c.right - h.left, b: c.bottom - h.top },
+      // Each part on its own, so cards can sit beside the narrower rows.
+      parts: rs.map((r) => ({ l: r.left - h.left, t: r.top - h.top, r: r.right - h.left, b: r.bottom - h.top })),
     }
   }, [])
   const scale = narrow ? 0.85 : 1
@@ -537,7 +626,7 @@ export function HeroField({ children }: { children: ReactNode }) {
         const taken = live.current.map((o) => o.spot.box)
         for (let i = 0; i < 3 && !spot; i++) {
           s = scenario ?? bag()
-          spot = sample(s.kind, g.field, g.copy, taken, scale)
+          spot = sample(s.kind, g.field, g.copy, g.parts, taken, scale)
         }
       }
       if (!spot || !s) return false
@@ -593,7 +682,10 @@ export function HeroField({ children }: { children: ReactNode }) {
       }
     }
     let dead = false
-    let target = narrow ? 2 : 4
+    // ponytail: a fixed budget per screen size keeps the hero light (each toast
+    // paints a layered SVG drop-shadow): 2-3 desktop, 2 tablet, 1-2 phone.
+    const budget = () => (narrow ? 1 + Math.round(Math.random()) : tablet ? 2 : 2 + Math.round(Math.random()))
+    let target = budget()
     let timer = 0
     let wait = 300
     const tick = () => {
@@ -602,8 +694,8 @@ export function HeroField({ children }: { children: ReactNode }) {
         wait -= 250
         if (wait <= 0) {
           if (live.current.filter((o) => !o.fired).length < target) spawn()
-          target = narrow ? 2 + Math.round(Math.random()) : 3 + Math.floor(Math.random() * 3)
-          wait = rand(900, 1900)
+          target = budget()
+          wait = rand(1400, 2600)
         }
       }
       timer = window.setTimeout(tick, 250)
@@ -615,7 +707,7 @@ export function HeroField({ children }: { children: ReactNode }) {
       live.current = []
       setOrbs([]) // start fresh when motion or layout mode changes
     }
-  }, [reduced, narrow, spawn, shared])
+  }, [reduced, narrow, tablet, spawn, shared])
 
   // One field-wide observer flips data-theme on the wrappers of inverted
   // toasts (the library's dark/light CSS keys off that attribute).

@@ -173,7 +173,9 @@ function customBody() {
   })
 }
 
-const MORE_EXAMPLES: { label: string; run: () => void }[] = [
+type Example = { label: string; dot?: boolean; run: () => void }
+
+const MORE_EXAMPLES: Example[] = [
   { label: 'Default', run: () => gooeyToast('Notification received', DEMO_DEFAULTS) },
   { label: 'Warning', run: () => gooeyToast.warning('Storage is almost full', DEMO_DEFAULTS) },
   { label: 'Info', run: () => gooeyToast.info('New update available', DEMO_DEFAULTS) },
@@ -187,6 +189,27 @@ const MORE_EXAMPLES: { label: string; run: () => void }[] = [
   { label: 'Promise + success (expanded)', run: () => gooeyToast.promise(sleep(2000), { ...DEMO_DEFAULTS, loading: 'Processing...', success: 'All done!', error: 'Failed', description: { success: 'Your data has been processed and saved successfully.' } }) },
   { label: 'Progress bar', run: () => gooeyToast.info('Downloading update...', { ...DEMO_DEFAULTS, description: 'This may take a moment.', showProgress: true }) },
   { label: 'With callback', run: () => gooeyToast.info('Watch me disappear', { ...DEMO_DEFAULTS, onDismiss: () => gooeyToast.success('Previous toast dismissed!', DEMO_DEFAULTS) }) },
+]
+
+// Notification presets. Their buttons close the toast; nothing else to do here.
+const P = { spring: DEMO_DEFAULTS.spring, bounce: DEMO_DEFAULTS.bounce }
+const noop = () => {}
+const PRESET_EXAMPLES: Example[] = [
+  { label: 'Message', run: () => gooeyToast.message({ ...P, from: 'Maya Chen', text: 'Can we push the review to 3:30?', time: '2m', onReply: noop, onMarkRead: noop }) },
+  { label: 'Call', run: () => gooeyToast.call({ ...P, title: 'Design sync', people: [{ name: 'Ana Ruiz' }, { name: 'Leo Park' }, { name: 'Sam Rivera' }, { name: 'Kim Lee' }], live: new Date(Date.now() - 4 * 60_000), duration: 10_000, onJoin: noop, onDecline: noop }) },
+  { label: 'File shared', run: () => gooeyToast.share({ ...P, from: 'Ana Ruiz', note: 'Notes are on page 3.', file: { name: 'Q3 report.pdf', size: '2.4 MB', meta: '12 pages' }, onOpen: noop }) },
+  { label: 'Payment', run: () => gooeyToast.payment({ ...P, amount: 1240, currency: 'USD', from: 'Northwind Studio', receipt: { id: 'INV-2041', method: 'Visa ••4242' } }) },
+  { label: 'Update', run: () => gooeyToast.appUpdate({ ...P, version: '2.4', notes: ['Faster sync', 'Dark mode', '12 bug fixes'], size: '18 MB', onRestart: noop, onLater: noop }) },
+  { label: 'Streak', run: () => gooeyToast.achievement({ ...P, title: '7-day streak', text: 'You wrote every day this week.', badge: 7, days: [true, true, true, true, true, true, true], best: 12 }) },
+  { label: 'Checklist', run: () => gooeyToast.steps({ ...P, title: 'Set up workspace', steps: [{ label: 'Create your account', done: true }, { label: 'Invite your team', done: true }, { label: 'Connect a calendar' }, { label: 'Send your first update' }], onStart: noop }) },
+  { label: 'Permission', run: () => gooeyToast.permission({ ...P, title: 'Turn on notifications', text: 'Get a ping when someone mentions you.', duration: 10_000, onAllow: noop, onDeny: noop }) },
+  {
+    label: 'Offline → online',
+    run: () => {
+      const id = gooeyToast.connection({ retryIn: 3 })
+      setTimeout(() => gooeyToast.connection.online(id, { synced: 3 }), 3600)
+    },
+  },
 ]
 
 /* ------------------------------------------------------------------ */
@@ -310,7 +333,10 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
     setView(next)
     const el = codeRef.current
     const g = gooFor()
-    if (!el || !g) return setCodeLayer(next === 'code')
+    if (!el || !g) {
+      setCodeLayer(next === 'code')
+      return null
+    }
     setCodeLayer(true)
     el.getAnimations().forEach((a) => a.cancel())
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -321,9 +347,10 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
     anim.onfinish = () => {
       if (next === 'preview') setCodeLayer(false)
     }
+    return anim
   }
 
-  const examples: { label: string; dot?: boolean; run: () => void }[] = [
+  const core: Example[] = [
     { label: 'Success', run: () => loadAndFire({ type: 'success', title: 'Changes saved', hasDesc: true, desc: 'Your changes have been saved and synced successfully.', hasAction: false }) },
     { label: 'Error + action', run: () => loadAndFire({ type: 'error', title: 'Payment declined', hasDesc: true, desc: 'Your card was declined. Update billing to keep your plan.', hasAction: true, actionLabel: 'Update card' }) },
     { label: 'With description', run: () => loadAndFire({ type: 'warning', title: 'Your session is about to expire', hasDesc: true, desc: "You've been inactive for 25 minutes. Please save your work or your session will end automatically.", hasAction: false }) },
@@ -340,6 +367,25 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
     { label: 'Update in place', run: updateInPlace },
     { label: 'Custom body', run: customBody },
   ]
+  // One row on desktop: the two core cards, then the presets; the rest, and
+  // the older extras, sit under "More examples".
+  const ROW = 9
+  const ordered = [...core.slice(0, 2), ...PRESET_EXAMPLES, ...core.slice(2), ...MORE_EXAMPLES]
+  const rowExamples = ordered.slice(0, ROW)
+  const moreExamples = ordered.slice(ROW)
+
+  // If the code view is open, morph back to the preview first, then fire, so
+  // the toast is always seen arriving.
+  const play = (ex: Example) => {
+    setExample(ex.label)
+    const fire = () => {
+      showPreview()
+      ex.run()
+    }
+    const back = view === 'code' ? toggleView() : null
+    if (back) back.finished.then(fire, fire)
+    else fire()
+  }
 
   const code = uploadShownFor === b ? UPLOAD_SNIPPET : generateCode(b)
 
@@ -351,8 +397,8 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
       </div>
 
       <div className="chips" role="group" aria-label="Examples">
-        {examples.map((ex) => (
-          <button key={ex.label} type="button" className="chip" data-active={example === ex.label} onClick={() => { setExample(ex.label); showPreview(); ex.run() }}>
+        {rowExamples.map((ex) => (
+          <button key={ex.label} type="button" className="chip" data-active={example === ex.label} onClick={() => play(ex)}>
             {ex.dot && <span className="chip-dot" />}
             {ex.label}
           </button>
@@ -363,8 +409,11 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
       </div>
       {showMore && (
         <div className="chips chips--more" role="group" aria-label="More examples">
-          {MORE_EXAMPLES.map((ex) => (
-            <button key={ex.label} type="button" className="chip chip--small" onClick={ex.run}>{ex.label}</button>
+          {moreExamples.map((ex) => (
+            <button key={ex.label} type="button" className="chip chip--small" data-active={example === ex.label} onClick={() => play(ex)}>
+              {ex.dot && <span className="chip-dot" />}
+              {ex.label}
+            </button>
           ))}
         </div>
       )}

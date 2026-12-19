@@ -70,7 +70,7 @@ export function RotatingHeadline() {
     <h1 className="hero-title">
       <span className="sr-only">gooey-toast: morphing toast notifications for React</span>
       <svg ref={svgRef} width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
-        <filter id="hero-goo" x="-60%" y="-40%" width="220%" height="180%">
+        <filter id="hero-goo" x="-30%" y="-15%" width="160%" height="130%">
           <feGaussianBlur in="SourceGraphic" stdDeviation="0">
             <animate attributeName="stdDeviation" values="0;3;3;0" keyTimes={KEY_TIMES} calcMode="spline" keySplines={SPLINES} dur={dur} begin="indefinite" fill="remove" />
           </feGaussianBlur>

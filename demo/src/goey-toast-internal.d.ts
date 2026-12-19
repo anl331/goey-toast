@@ -44,3 +44,42 @@ declare module 'goey-toast/icons' {
   export const WarningIcon: FC<IconProps>
   export const InfoIcon: FC<IconProps>
 }
+
+// The notification presets' builders (../src/components/NotificationPresets),
+// aliased the same way, so the hero can render presets outside Sonner.
+declare module 'goey-toast/presets' {
+  import type {
+    GooeyToastOptions,
+    GooeyToastUpdateOptions,
+    GooeyMessageOptions,
+    GooeyCallOptions,
+    GooeyShareOptions,
+    GooeyConnectionOptions,
+    GooeyConnectionOnlineOptions,
+    GooeyAppUpdateOptions,
+    GooeyPermissionOptions,
+    GooeyPaymentOptions,
+    GooeyAchievementOptions,
+    GooeyStepsOptions,
+  } from 'goey-toast'
+  import type { GooeyToastType } from 'goey-toast/internal'
+
+  type Id = string | number
+  export interface PresetApi {
+    show: (title: string, type: GooeyToastType, options: GooeyToastOptions) => Id
+    dismiss: (id: Id) => void
+    update: (id: Id, options: GooeyToastUpdateOptions) => void
+    setTitleQuietly: (id: Id, title: string) => void
+  }
+  export function createNotificationPresets(api: PresetApi): {
+    message: (o: GooeyMessageOptions) => Id
+    call: (o: GooeyCallOptions) => Id
+    share: (o: GooeyShareOptions) => Id
+    connection: ((o?: GooeyConnectionOptions) => Id) & { online: (id: Id, o?: GooeyConnectionOnlineOptions) => void }
+    appUpdate: (o: GooeyAppUpdateOptions) => Id
+    permission: (o: GooeyPermissionOptions) => Id
+    payment: (o: GooeyPaymentOptions) => Id
+    achievement: (o: GooeyAchievementOptions) => Id
+    steps: (o: GooeyStepsOptions) => Id
+  }
+}

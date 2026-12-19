@@ -988,13 +988,6 @@ body {
     padding: 110px 16px 120px;
   }
 
-  .hero-orb {
-    scale: 0.85;
-  }
-
-  .hero-orb[data-side='left'] { transform-origin: 0 0; }
-  .hero-orb[data-side='right'] { transform-origin: 100% 0; }
-
   .hero-pill {
     padding-inline: 12px;
     font-size: 11.5px;

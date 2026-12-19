@@ -653,7 +653,7 @@ export function HeroField({ children }: { children: ReactNode }) {
     const hero = ref.current
     if (!hero) return
     const r = hero.getBoundingClientRect()
-    spawn(undefined, { x: e.clientX - r.left, y: e.clientY - r.top })
+    if (spawn(undefined, { x: e.clientX - r.left, y: e.clientY - r.top })) hero.setAttribute('data-clicked', '')
   }
 
   return (

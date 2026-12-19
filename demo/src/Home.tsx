@@ -52,6 +52,7 @@ export function Home({ setPage, siteTheme, b, set, setB, toastTarget, setToastTa
                 Read the docs
               </a>
             </p>
+            <p className="hero-hint" aria-hidden="true">psst: click anywhere up here</p>
             <span className="sr-only" aria-live="polite">{install.copied ? 'Copied to clipboard' : ''}</span>
           </div>
       </HeroField>

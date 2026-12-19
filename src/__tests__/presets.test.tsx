@@ -151,13 +151,16 @@ describe('notification presets', () => {
   })
 
   it('achievement: badge, day dots and best', () => {
-    const { presets, body } = setup()
+    const { presets, body, last } = setup()
     presets.achievement({ title: '7-day streak', text: 'Keep it going.', badge: 7, days: [true, true, false, true, true, true, true], best: 12 })
     const { container } = body()
     expect(screen.getByText('7')).toBeInTheDocument()
     expect(screen.getByRole('list', { name: '6 of 7 days' })).toBeInTheDocument()
     expect(container.querySelectorAll('.gooey-day-today')).toHaveLength(1)
     expect(screen.getByText('best 12')).toBeInTheDocument()
+    const icon = render(last().options.icon as ReactElement).container
+    expect(icon.querySelector('.gooey-confetti')).toHaveAttribute('aria-hidden', 'true')
+    expect(icon.querySelectorAll('.gooey-confettiPiece').length).toBeGreaterThan(0)
   })
 
   it('steps: count, progress bar, done and current step with start', () => {

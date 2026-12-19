@@ -291,16 +291,35 @@ export function PaymentBody({ o, done }: { o: GooeyPaymentOptions; done: Done })
   )
 }
 
+// Confetti burst: each piece flies from the badge dot to (x, y) px, spins r deg,
+// then drops a little and fades (CSS keyframes, plays once on mount).
+// [x, y, r, color, bar]
+const CONFETTI_PIECES: [number, number, number, string, boolean][] = [
+  // Mostly up and to the right, over the space beside the title tab (where the
+  // design draws them), so a top-left toast doesn't throw them off-screen.
+  [-14, -18, 140, '#1F9D55', false],
+  [10, -24, -90, '#2563EB', true],
+  [36, -20, 200, '#B7791F', false],
+  [64, -26, -160, '#7C3AED', true],
+  [96, -14, 120, '#D9342B', false],
+  [128, -22, -220, '#1F9D55', true],
+  [156, -8, 180, '#F3CF7A', false],
+  [184, -20, 90, '#D9342B', true],
+  [212, -10, -140, '#7C3AED', false],
+  [240, -18, 240, '#2563EB', false],
+  [150, -30, 160, '#B7791F', true],
+  [80, -32, -120, '#1F9D55', false],
+]
 const CONFETTI = (
-  <svg className="gooey-confetti" xmlns="http://www.w3.org/2000/svg" width="128" height="26" viewBox="166 2 128 26" aria-hidden>
-    <circle cx="170" cy="14" r="2.2" fill="#1F9D55B3" />
-    <rect x="196" y="6" width="5" height="2.4" rx="1.2" transform="rotate(30 198.5 7.2)" fill="#2563EB99" />
-    <circle cx="222" cy="22" r="1.8" fill="#B7791FCC" />
-    <rect x="246" y="10" width="5" height="2.4" rx="1.2" transform="rotate(-25 248.5 11.2)" fill="#7C3AED99" />
-    <circle cx="270" cy="18" r="2.2" fill="#D9342B8C" />
-    <circle cx="290" cy="6" r="1.6" fill="#1F9D5599" />
-    <circle cx="186" cy="26" r="1.4" fill="#7C3AED80" />
-  </svg>
+  <span className="gooey-confetti" aria-hidden>
+    {CONFETTI_PIECES.map(([x, y, r, c, bar], i) => (
+      <span
+        key={i}
+        className={`gooey-confettiPiece${bar ? ' gooey-confettiBar' : ''}`}
+        style={{ '--x': `${x}px`, '--y': `${y}px`, '--r': `${r}deg`, '--d': `${(i % 4) * 25}ms`, background: c } as CSSProperties}
+      />
+    ))}
+  </span>
 )
 
 export function AchievementBody({ o }: { o: GooeyAchievementOptions }) {

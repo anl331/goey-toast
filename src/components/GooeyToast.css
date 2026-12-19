@@ -807,7 +807,7 @@
 .gooey-presetSuccess { color: var(--gooey-preset-success, var(--_gooey-preset-success)); }
 .gooey-presetInfo { color: var(--gooey-preset-info, var(--_gooey-preset-info)); }
 .gooey-presetGold { color: var(--gooey-preset-gold, var(--_gooey-preset-gold)); }
-.gooey-presetEnd { margin-left: auto; }
+.gooey-presetDetail { margin: 0; white-space: normal; }
 .gooey-srOnly {
   position: absolute;
   width: 1px;

@@ -232,10 +232,11 @@ export function AppUpdateBody({ o, done }: { o: GooeyAppUpdateOptions; done: Don
       <ul className="gooey-presetList">
         {o.notes.map((n, i) => <li key={i}>{n}</li>)}
       </ul>
+      {/* Own line, not in the button row: a sentence-long detail would overflow it */}
+      {o.detail && <p className="gooey-presetMono gooey-presetMuted gooey-presetDetail">{o.detail}</p>}
       <div className="gooey-presetButtons">
         <Button variant="primary" onClick={done(o.onRestart)}>Restart now</Button>
         {o.onLater && <Button variant="ghost" onClick={done(o.onLater)}>Later</Button>}
-        {o.detail && <span className="gooey-presetMono gooey-presetMuted gooey-presetEnd">{o.detail}</span>}
       </div>
     </div>
   )

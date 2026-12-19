@@ -530,7 +530,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 24px;
-  max-width: 720px;
+  max-width: 880px;
   margin-inline: auto;
   text-align: center;
 }
@@ -551,7 +551,9 @@ body {
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: clamp(44px, min(7vw, 11svh), 100px);
+  /* Line 1 ("Toasts that squish", the widest) is ~7.3em wide and never
+     wraps, so the size follows the available width as well as the height. */
+  font-size: clamp(30px, min(11svh, calc((100vw - 2 * clamp(16px, 3.5vw, 56px)) / 8)), 100px);
   font-weight: 800;
   line-height: 0.94;
   letter-spacing: -0.05em;
@@ -561,6 +563,10 @@ body {
    cell; the slot is as wide as the current word and glides to the next
    one. Only this slot goes through the goo filter, and only mid-swap.
    The filter starts and ends as identity (SMIL), so nothing steps. */
+.headline-line {
+  white-space: nowrap; /* "Toasts that <word>" is always one line */
+}
+
 .headline-slot {
   display: inline-grid;
   justify-items: start;

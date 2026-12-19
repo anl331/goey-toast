@@ -80,6 +80,7 @@ export function RotatingHeadline() {
         </filter>
       </svg>
       <span aria-hidden="true">
+        <span className="headline-line">
         {before}{' '}
         <span
           ref={slotRef}
@@ -92,6 +93,7 @@ export function RotatingHeadline() {
               {w}
             </span>
           ))}
+        </span>
         </span>
         <br />
         {after}

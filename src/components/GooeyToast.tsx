@@ -697,8 +697,9 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
     pillResizeCtrl.current?.stop()
     // Fire vertical squish alongside the horizontal resize
-    // Skip if recently collapsed or about to expand (promise resolve/reject)
-    if (Date.now() - collapseEndTime.current > 500 && !isExpanded) {
+    // Skip only right after a collapse; a resize before an expand gets its own
+    // squish too (the 300ms throttle in triggerLandingSquish stops doubles).
+    if (Date.now() - collapseEndTime.current > 500) {
       triggerLandingSquish('expand')
     }
     const pillResizeTransition = useSpring

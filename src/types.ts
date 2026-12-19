@@ -140,3 +140,128 @@ export interface GooeyToasterProps {
   /** "Elevated" finish: soft top-to-bottom sheen, deeper shadow, beveled icon dot and raised buttons (default true; pass `elevated={false}` for the flat look). */
   elevated?: boolean
 }
+
+// ---------------------------------------------------------------------------
+// Notification presets (gooeyToast.message / call / share / ...)
+// ---------------------------------------------------------------------------
+
+/** Options every preset accepts. `duration` is how long the body stays open in ms (`Infinity` keeps it open until dismissed). */
+export type GooeyPresetBaseOptions = Pick<GooeyToastOptions, 'id' | 'onDismiss' | 'onAutoClose' | 'sound' | 'classNames' | 'preset' | 'spring' | 'bounce'> & {
+  duration?: number
+}
+
+export interface GooeyPresetPerson {
+  name: string
+  /** Image URL, or initials. Defaults to initials from `name`. */
+  avatar?: string
+}
+
+export interface GooeyMessageOptions extends GooeyPresetBaseOptions {
+  from: string
+  /** Image URL, or initials. Defaults to initials from `from`. */
+  avatar?: string
+  text: string
+  /** Short label such as "2m". */
+  time?: string
+  onReply?: () => void
+  onMarkRead?: () => void
+}
+
+export interface GooeyCallOptions extends GooeyPresetBaseOptions {
+  title: string
+  people: GooeyPresetPerson[]
+  /** Defaults to "Ana, Leo and 2 others are in". */
+  subtitle?: string
+  /** When the call started; shows a live m:ss timer. */
+  live?: Date
+  onJoin: () => void
+  onDecline?: () => void
+}
+
+export interface GooeyShareOptions extends GooeyPresetBaseOptions {
+  from: string
+  avatar?: string
+  note?: string
+  file: {
+    name: string
+    /** e.g. "2.4 MB" */
+    size?: string
+    /** e.g. "12 pages" */
+    meta?: string
+    /** Badge label; defaults to the file extension. */
+    kind?: string
+  }
+  onOpen: () => void
+}
+
+export interface GooeyConnectionOptions extends Pick<GooeyPresetBaseOptions, 'id' | 'onDismiss' | 'sound'> {
+  /** Seconds until the next retry; counts down in the pill. */
+  retryIn?: number
+  /** Defaults to "You're offline". */
+  title?: string
+}
+
+export interface GooeyConnectionOnlineOptions {
+  /** A count ("3 offline changes synced") or your own line. */
+  synced?: number | string
+  /** Defaults to "Back online". */
+  title?: string
+}
+
+export interface GooeyAppUpdateOptions extends GooeyPresetBaseOptions {
+  version: string
+  notes: string[]
+  /** e.g. "18 MB" */
+  size?: string
+  /** Defaults to "Update available". */
+  title?: string
+  onRestart: () => void
+  onLater?: () => void
+}
+
+export interface GooeyPermissionOptions extends GooeyPresetBaseOptions {
+  title: string
+  text: string
+  allowLabel?: string
+  denyLabel?: string
+  onAllow: () => void
+  onDeny?: () => void
+}
+
+export interface GooeyPaymentOptions extends GooeyPresetBaseOptions {
+  /** A number is formatted with `currency`; a string is shown as is. */
+  amount: number | string
+  /** ISO code for a numeric amount (default "USD"). */
+  currency?: string
+  from?: string
+  /** Defaults to "Payment received". */
+  title?: string
+  receipt?: {
+    id?: string
+    /** e.g. "Visa ••4242" */
+    method?: string
+    href?: string
+    onClick?: () => void
+    /** Defaults to "Receipt". */
+    label?: string
+  }
+}
+
+export interface GooeyAchievementOptions extends GooeyPresetBaseOptions {
+  title: string
+  text?: string
+  /** Shown in the gold badge. */
+  badge?: string | number
+  /** Last 7 days, oldest first; the last one is today (ringed). */
+  days?: boolean[]
+  best?: string | number
+}
+
+export interface GooeyStepsOptions extends GooeyPresetBaseOptions {
+  title: string
+  steps: { label: string; done?: boolean }[]
+  /** Index of the current step (default: the first step not done). */
+  current?: number
+  /** Shows "start →" on the current step. */
+  onStart?: (index: number) => void
+}

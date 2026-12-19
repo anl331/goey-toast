@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2026-12-18
 
+### Added
+
+- Notification presets, each a `gooeyToast` method that returns the toast id: `message` (avatar, 2-line preview, Reply / Mark read), `call` (avatar stack with "+N", live m:ss timer, Join / Decline), `share` (file chip with Open), `connection` (offline pill with an optional retry countdown; `connection.online(id, { synced })` flips it to "Back online"), `appUpdate` (release notes, Restart now / Later; called `appUpdate` because `update` already exists), `permission` (two equal buttons), `payment` (big amount with muted cents, dashed receipt row), `achievement` (gold badge, 7 day dots with today ringed, confetti dots) and `steps` (n/m count, 6px bar, struck-through done steps, "start →" on the current one). Buttons close the toast after their callback. `call` and `permission` stay open until acted on; `message`, `share` and `appUpdate` stay 8s; the rest use the normal timer. Override with `duration` (ms, or `Infinity`). Option types (`GooeyMessageOptions`, ...) are exported
+
 ### Changed
 
 - **BREAKING:** Replaced `framer-motion` peer dependency with [`motion`](https://motion.dev) (`>=11.11.12`, the first release that ships `motion/react`). Host apps must uninstall `framer-motion`, install `motion`, and use `motion/react` imports if they reference Motion directly. goey-toast internals now import from `motion/react`.

@@ -287,6 +287,24 @@ Configuration for `gooeyToast.promise()`.
 | `success` | `GooeyToastAction` |
 | `error`   | `GooeyToastAction` |
 
+## Notification presets
+
+Ready-made toasts for common notifications. Each returns the toast id, and each button closes the toast after running its callback. `call` and `permission` stay open until acted on; `message`, `share` and `appUpdate` stay open 8s; the rest use the normal timer. Pass `duration` (ms, or `Infinity`) to change it. Avatars take an image URL or initials.
+
+```tsx
+gooeyToast.message({ from: 'Maya Chen', text: 'Can we push the review to 3:30?', time: '2m', onReply, onMarkRead })
+gooeyToast.call({ title: 'Design sync', people: [{ name: 'Ana' }, { name: 'Leo' }, { name: 'Sam' }, { name: 'Kim' }], live: startedAt, onJoin, onDecline })
+gooeyToast.share({ from: 'Ana', note: 'Notes inside.', file: { name: 'Q3 report.pdf', size: '2.4 MB', meta: '12 pages' }, onOpen })
+const id = gooeyToast.connection({ retryIn: 4 }); /* later */ gooeyToast.connection.online(id, { synced: 3 })
+gooeyToast.appUpdate({ version: '2.4', notes: ['Faster sync', 'Dark mode', '12 bug fixes'], size: '18 MB', onRestart, onLater })
+gooeyToast.permission({ title: 'Turn on notifications', text: 'Get a ping when you are mentioned.', onAllow, onDeny })
+gooeyToast.payment({ amount: 1240, currency: 'USD', from: 'Northwind Studio', receipt: { id: 'INV-2041', method: 'Visa ••4242', href: '/receipts/2041' } })
+gooeyToast.achievement({ title: '7-day streak', text: 'You wrote every day this week.', badge: 7, days: [true, true, true, true, true, true, true], best: 12 })
+gooeyToast.steps({ title: 'Set up workspace', steps: [{ label: 'Create your account', done: true }, { label: 'Invite your team' }], onStart: (i) => {} })
+```
+
+`appUpdate` is not called `update` because `gooeyToast.update(id, options)` already exists. Option types (`GooeyMessageOptions`, `GooeyCallOptions`, ...) are exported.
+
 ## Usage Examples
 
 ### Description

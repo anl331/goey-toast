@@ -14,6 +14,18 @@ export type {
   GooeyToastUpdateOptions,
   DismissFilter,
   GooeySoundOption,
+  GooeyPresetBaseOptions,
+  GooeyPresetPerson,
+  GooeyMessageOptions,
+  GooeyCallOptions,
+  GooeyShareOptions,
+  GooeyConnectionOptions,
+  GooeyConnectionOnlineOptions,
+  GooeyAppUpdateOptions,
+  GooeyPermissionOptions,
+  GooeyPaymentOptions,
+  GooeyAchievementOptions,
+  GooeyStepsOptions,
 } from './types'
 
 // Backward-compatible aliases for v0.2.x users upgrading to v0.3.0

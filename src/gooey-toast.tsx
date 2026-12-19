@@ -4,6 +4,7 @@ import { GooeyToast } from './components/GooeyToast'
 import { ToastErrorBoundary } from './components/ToastErrorBoundary'
 import { getGooeyVisibleToasts, getGooeyMaxQueue, getGooeyQueueOverflow, announce, type AriaLivePoliteness } from './context'
 import { playGooeySound } from './sound'
+import { createNotificationPresets } from './components/NotificationPresets'
 import type {
   GooeyToastOptions,
   GooeyPromiseData,
@@ -493,6 +494,14 @@ function dismissGooeyToast(idOrFilter?: string | number | DismissFilter) {
   }
 }
 
+const notificationPresets = createNotificationPresets({
+  show: createGooeyToast,
+  dismiss: (id) => dismissGooeyToast(id),
+  update: updateGooeyToast,
+  // update() minus the announcement, so a countdown isn't read out every second.
+  setTitleQuietly: (id, title) => _toastUpdateListeners.get(id)?.({ title }),
+})
+
 export const gooeyToast = Object.assign(
   (title: string, options?: GooeyToastOptions) =>
     createGooeyToast(title, 'default', options),
@@ -536,5 +545,6 @@ export const gooeyToast = Object.assign(
     },
     dismiss: dismissGooeyToast,
     update: updateGooeyToast,
+    ...notificationPresets,
   }
 )

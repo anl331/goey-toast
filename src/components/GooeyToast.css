@@ -672,3 +672,351 @@
     box-shadow: none;
   }
 }
+
+/* ============================================
+   Notification presets (gooeyToast.message / call / share / connection /
+   appUpdate / permission / payment / achievement / steps)
+   Bodies render as the toast description. Same public/private var pattern:
+   --gooey-preset-{ink,ink-fg,line,chip-bg,chip-line,track,success,info,error,gold}
+   ============================================ */
+.gooey-wrapper {
+  --_gooey-preset-ink: #17150F;
+  --_gooey-preset-ink-fg: #ffffff;
+  --_gooey-preset-line: rgba(23, 21, 15, 0.28);
+  --_gooey-preset-chip-bg: rgba(23, 21, 15, 0.035);
+  --_gooey-preset-chip-line: rgba(23, 21, 15, 0.14);
+  --_gooey-preset-track: rgba(23, 21, 15, 0.08);
+  --_gooey-preset-success: #16794A;
+  --_gooey-preset-info: #2563EB;
+  --_gooey-preset-error: #D9342B;
+  --_gooey-preset-gold: #94600F;
+}
+.gooey-wrapper[data-theme="dark"] {
+  --_gooey-preset-ink: #F5F3EE;
+  --_gooey-preset-ink-fg: #17150F;
+  --_gooey-preset-line: rgba(255, 255, 255, 0.28);
+  --_gooey-preset-chip-bg: rgba(255, 255, 255, 0.05);
+  --_gooey-preset-chip-line: rgba(255, 255, 255, 0.14);
+  --_gooey-preset-track: rgba(255, 255, 255, 0.1);
+  --_gooey-preset-success: #34C172;
+  --_gooey-preset-info: #5B8DEF;
+  --_gooey-preset-error: #F0554C;
+  --_gooey-preset-gold: #F5C21B;
+}
+
+.gooey-preset {
+  /* 304px card like the designs: 272 + 2 x 6 body margin + 2 x 10 content padding */
+  width: 272px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--gooey-description, var(--_gooey-description));
+}
+.gooey-presetText { margin: 0; min-width: 0; }
+.gooey-presetClamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.gooey-presetRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.gooey-presetRow-top { align-items: flex-start; }
+.gooey-presetRow-top > .gooey-presetMono { padding-top: 2px; }
+.gooey-presetRow-start { justify-content: flex-start; gap: 12px; }
+.gooey-presetMono {
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.gooey-presetSmall { font-size: 11px; line-height: 14px; }
+.gooey-presetMuted { color: var(--gooey-timestamp, var(--_gooey-timestamp)); }
+.gooey-presetSuccess { color: var(--gooey-preset-success, var(--_gooey-preset-success)); }
+.gooey-presetInfo { color: var(--gooey-preset-info, var(--_gooey-preset-info)); }
+.gooey-presetGold { color: var(--gooey-preset-gold, var(--_gooey-preset-gold)); }
+.gooey-presetEnd { margin-left: auto; }
+.gooey-srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Buttons: compact .gooey-actionButton (so they get the elevated bevel) */
+.gooey-presetButtons { display: flex; align-items: center; gap: 8px; }
+.gooey-actionButton.gooey-presetButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  height: 30px;
+  padding: 0 14px;
+  font-size: 13px;
+  line-height: 16px;
+  flex-shrink: 0;
+}
+.gooey-actionButton.gooey-presetButton:focus-visible {
+  outline-color: var(--gooey-preset-ink, var(--_gooey-preset-ink));
+}
+.gooey-presetButton-wide { flex: 1 1 0; }
+.gooey-presetButton-primary {
+  background: var(--gooey-preset-ink, var(--_gooey-preset-ink));
+  color: var(--gooey-preset-ink-fg, var(--_gooey-preset-ink-fg));
+}
+.gooey-presetButton-primary:hover {
+  background: color-mix(in srgb, var(--gooey-preset-ink, var(--_gooey-preset-ink)) 86%, var(--gooey-fill, var(--_gooey-fill)));
+}
+.gooey-presetButton-success {
+  background: var(--gooey-action-success-bg, var(--_gooey-action-success-bg));
+  color: var(--gooey-action-success-fg, var(--_gooey-action-success-fg));
+}
+.gooey-presetButton-success:hover { background: var(--gooey-action-success-bg-hover, var(--_gooey-action-success-bg-hover)); }
+.gooey-presetButton-ghost,
+.gooey-presetButton-danger,
+[data-gooey-elevated] .gooey-presetButton-ghost,
+[data-gooey-elevated] .gooey-presetButton-danger {
+  background: transparent;
+  box-shadow: inset 0 0 0 0.75px var(--gooey-preset-line, var(--_gooey-preset-line));
+}
+.gooey-presetButton-ghost { color: var(--gooey-description, var(--_gooey-description)); }
+.gooey-presetButton-danger { color: var(--gooey-preset-error, var(--_gooey-preset-error)); }
+.gooey-presetButton-ghost:hover,
+.gooey-presetButton-danger:hover { background: var(--gooey-action-default-bg, var(--_gooey-action-default-bg)); }
+
+.gooey-presetLink {
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--gooey-preset-info, var(--_gooey-preset-info));
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+  border-radius: 4px;
+}
+.gooey-presetLink:hover { text-decoration: underline; }
+.gooey-presetLink:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Header dots and avatars (passed as the toast icon) */
+.gooey-presetDot,
+.gooey-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #ffffff;
+  line-height: 1;
+}
+.gooey-presetDot-muted { background: var(--gooey-timestamp, var(--_gooey-timestamp)); }
+.gooey-presetDot-success { background: var(--gooey-title-success, var(--_gooey-title-success)); }
+.gooey-presetDot-info { background: var(--gooey-title-info, var(--_gooey-title-info)); }
+.gooey-presetDot-purple { background: var(--gooey-title-default, var(--_gooey-title-default)); }
+.gooey-presetDot-gold { background: #B7791F; }
+.gooey-presetDotGlyph { font-size: 12px; font-weight: 700; }
+.gooey-avatar {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  object-fit: cover;
+}
+[data-gooey-elevated] .gooey-presetDot,
+[data-gooey-elevated] span.gooey-avatar {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}
+.gooey-iconWrapper:has(.gooey-avatarStack) { width: auto; }
+.gooey-avatarStack { display: inline-flex; }
+.gooey-avatarStack .gooey-avatar { border: 1.5px solid var(--gooey-fill, var(--_gooey-fill)); }
+.gooey-avatarStack .gooey-avatar + .gooey-avatar { margin-left: -6px; }
+.gooey-avatarMore { background: #7C3AED; }
+
+/* Call */
+.gooey-presetLive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gooey-preset-success, var(--_gooey-preset-success));
+}
+.gooey-presetLiveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: gooey-live-pulse 1.6s ease-in-out infinite;
+}
+@keyframes gooey-live-pulse { 50% { opacity: 0.35; } }
+
+/* Share */
+.gooey-fileChip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: var(--gooey-preset-chip-bg, var(--_gooey-preset-chip-bg));
+  box-shadow: inset 0 0 0 0.75px var(--gooey-preset-chip-line, var(--_gooey-preset-chip-line));
+}
+.gooey-fileChip .gooey-actionButton.gooey-presetButton { height: 28px; padding: 0 12px; }
+.gooey-fileKind {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--gooey-preset-info, var(--_gooey-preset-info));
+  background: color-mix(in srgb, var(--gooey-preset-info, var(--_gooey-preset-info)) 14%, transparent);
+}
+.gooey-fileKind-pdf {
+  color: var(--gooey-preset-error, var(--_gooey-preset-error));
+  background: color-mix(in srgb, var(--gooey-preset-error, var(--_gooey-preset-error)) 14%, transparent);
+}
+.gooey-fileInfo { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.gooey-fileName {
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--gooey-title-text, var(--_gooey-title-text));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* App update */
+.gooey-presetList { list-style: none; margin: 0; padding: 0; }
+.gooey-presetList li { display: flex; align-items: center; gap: 10px; }
+.gooey-presetList li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--gooey-timestamp, var(--_gooey-timestamp));
+}
+
+/* Payment */
+.gooey-amount {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gooey-title-text, var(--_gooey-title-text));
+}
+.gooey-amount + .gooey-presetText { margin-top: -12px; }
+.gooey-receipt {
+  padding-top: 10px;
+  border-top: 0.75px dashed var(--gooey-preset-line, var(--_gooey-preset-line));
+}
+
+/* Achievement */
+.gooey-presetIconWrap { position: relative; display: inline-flex; }
+.gooey-confetti {
+  position: absolute;
+  left: 156px;
+  top: -3px;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.gooey-contentCompact .gooey-confetti { opacity: 0; }
+.gooey-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #F3CF7A, #B7791F);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 800;
+}
+.gooey-days { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.gooey-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--gooey-preset-track, var(--_gooey-preset-track));
+  color: var(--gooey-timestamp, var(--_gooey-timestamp));
+}
+.gooey-day-done { background: #B7791F; color: #ffffff; }
+.gooey-day-today { border: 2px solid #F3CF7A; }
+
+/* Steps */
+.gooey-stepsTrack {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--gooey-preset-track, var(--_gooey-preset-track));
+}
+.gooey-stepsFill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gooey-progress-success, var(--_gooey-progress-success));
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gooey-steps { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+.gooey-step { display: flex; align-items: center; gap: 10px; height: 20px; }
+.gooey-stepMark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.2px solid var(--gooey-preset-line, var(--_gooey-preset-line));
+}
+.gooey-stepLabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gooey-step-done .gooey-stepMark { border: 0; background: var(--gooey-title-success, var(--_gooey-title-success)); }
+.gooey-step-done .gooey-stepLabel { text-decoration: line-through; color: var(--gooey-timestamp, var(--_gooey-timestamp)); }
+.gooey-step-current .gooey-stepMark { border: 2px solid var(--gooey-preset-info, var(--_gooey-preset-info)); }
+.gooey-step-current .gooey-stepLabel { font-weight: 600; color: var(--gooey-title-text, var(--_gooey-title-text)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gooey-presetLiveDot { animation: none; }
+  .gooey-stepsFill, .gooey-confetti { transition: none; }
+}
+@media (forced-colors: active) {
+  .gooey-actionButton.gooey-presetButton {
+    background: ButtonFace;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+  .gooey-stepsFill { background: Highlight; }
+}

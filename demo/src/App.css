@@ -2460,11 +2460,18 @@ body {
   /* Names break only between words (or after the commas in the long variable
      names), never mid-word; the column is at least as wide as the longest one. */
   overflow-wrap: break-word;
-  white-space: nowrap;
 }
 
 :root[data-theme='dark'] .doc-table td:first-child {
   color: var(--mint);
+}
+
+/* Phones: names no longer squeeze to fit, so the table scrolls sideways in its
+   frame instead; keep the description column readable while it does. */
+@media (max-width: 600px) {
+  .doc-table td:last-child {
+    min-width: 200px;
+  }
 }
 
 .doc-table td:not(:first-child):not(:last-child) {
@@ -2654,6 +2661,11 @@ body {
 
 /* "New in 1.0" marker in the docs (headings, sidebar, rail, table rows):
    the same mint chip as "Latest", sized the same wherever it sits. */
+/* Keeps a word and its New badge on one line. */
+.nowrap {
+  white-space: nowrap;
+}
+
 .new-badge {
   display: inline-block;
   margin-left: 6px;

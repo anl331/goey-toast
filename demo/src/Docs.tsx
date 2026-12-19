@@ -46,8 +46,20 @@ function H3({ id, children, isNew }: { id: string; children: ReactNode; isNew?: 
   )
 }
 
+/** A rail label whose New badge stays on the line of the last word. */
+function Label({ text, isNew }: { text: string; isNew?: boolean }) {
+  if (!isNew) return <>{text}</>
+  const i = text.lastIndexOf(' ')
+  return (
+    <>
+      {text.slice(0, i + 1)}
+      <span className="nowrap">{text.slice(i + 1)}<New /></span>
+    </>
+  )
+}
+
 /** A table cell name with the marker after it. */
-const fresh = (name: string) => <>{name} <New /></>
+const fresh = (name: string) => <span className="nowrap">{name}<New /></span>
 
 // Preset buttons below: the demo's spring, and callbacks that only close the toast.
 const DEMO_PRESET = { spring: DEMO_DEFAULTS.spring, bounce: DEMO_DEFAULTS.bounce }
@@ -639,11 +651,11 @@ export function Toaster() {
             ['--gooey-border', 'Border color'],
             ['--gooey-border-width', 'Border width'],
             [fresh('--gooey-title-text'), 'Title text'],
-            ['--gooey-title-{default,success,error,warning,info,loading}', 'Icon dot color per phase'],
+            ['--gooey-title-{default,\u200Bsuccess,\u200Berror,\u200Bwarning,\u200Binfo,\u200Bloading}', 'Icon dot color per phase'],
             ['--gooey-description', 'Description text'],
             ['--gooey-timestamp', 'Timestamp text'],
-            ['--gooey-action-{default,success,error,warning,info}-{bg,fg,bg-hover,bg-active}', 'Action button colors per phase'],
-            ['--gooey-progress-{default,success,error,warning,info}', 'Progress bar color per phase'],
+            ['--gooey-action-{default,\u200Bsuccess,\u200Berror,\u200Bwarning,\u200Binfo}-{bg,\u200Bfg,\u200Bbg-hover,\u200Bbg-active}', 'Action button colors per phase'],
+            ['--gooey-progress-{default,\u200Bsuccess,\u200Berror,\u200Bwarning,\u200Binfo}', 'Progress bar color per phase'],
             ['--gooey-progress-track', 'Progress bar track'],
             [fresh('--gooey-liquid'), 'Upload progress liquid color'],
             ['--gooey-liquid-text', 'Upload progress percentage text'],
@@ -961,11 +973,10 @@ export function Docs() {
 
       <aside className="docs-rail" aria-label="On this page">
         <span className="rail-title">On this page</span>
-        <a href="#/docs" className="rail-link rail-link--section" onClick={(e) => { e.preventDefault(); go(active) }}>{activeSection?.title}{activeSection?.isNew && <> <New /></>}</a>
+        <a href="#/docs" className="rail-link rail-link--section" onClick={(e) => { e.preventDefault(); go(active) }}>{activeSection && <Label text={activeSection.title} isNew={activeSection.isNew} />}</a>
         {subheads.map((h) => (
           <a key={h.id} href="#/docs" className="rail-link" data-active={activeSub === h.id} onClick={(e) => { e.preventDefault(); go(h.id) }}>
-            {h.text}
-            {h.isNew && <New />}
+            <Label text={h.text} isNew={h.isNew} />
           </a>
         ))}
       </aside>

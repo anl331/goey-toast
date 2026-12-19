@@ -158,11 +158,15 @@ export function GooeyToaster({
       const front = [...toasts].find((li) => li.dataset.front === 'true')
       const frontW = front ? blobWidth(front) : 0
       toasts.forEach((li) => {
-        const w = li === front ? 0 : blobWidth(li)
-        const sx = frontW && w ? String(Math.round((frontW / w) * 1000) / 1000) : ''
-        if (li.style.getPropertyValue('--gooey-deck-sx') !== sx) {
-          if (sx) li.style.setProperty('--gooey-deck-sx', sx)
-          else li.style.removeProperty('--gooey-deck-sx')
+        const deckW = li !== front && frontW ? `${Math.round(frontW)}px` : ''
+        if (li.style.getPropertyValue('--gooey-deck-w') !== deckW) {
+          if (deckW) {
+            li.style.setProperty('--gooey-deck-w', deckW)
+            li.dataset.gooeyDeck = ''
+          } else {
+            li.style.removeProperty('--gooey-deck-w')
+            delete li.dataset.gooeyDeck
+          }
         }
         const more = li.dataset.front === 'true' && toasts.length > 1 ? String(toasts.length - 1) : ''
         if ((li.dataset.gooeyMore ?? '') !== more) {

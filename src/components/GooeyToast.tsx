@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useLayoutEffect as useLayoutEffectOrig, useCallback, useMemo, useSyncExternalStore, type FC, type ReactNode } from 'react'
+import { useRef, useState, useEffect, useLayoutEffect as useLayoutEffectOrig, useCallback, useMemo, useSyncExternalStore, useId, type FC, type ReactNode } from 'react'
 import { motion, AnimatePresence, animate } from 'motion/react'
 import { toast as sonnerToast } from 'sonner'
 import type { GooeyToastAction, GooeyToastClassNames, GooeyToastPhase, GooeyToastTimings, GooeyToastType } from '../types'
@@ -31,7 +31,11 @@ export interface GooeyToastProps {
   bounce?: number
   showProgress?: boolean
   showTimestamp?: boolean
+  /** Small muted label right after the title, e.g. "v2.4" */
+  titleMeta?: string
   toastId?: string | number
+  /** 0–1; while loading, fills the blob like liquid and shows a percentage */
+  progress?: number
 }
 
 const phaseIconMap: Record<Exclude<GooeyToastPhase, 'loading'>, FC<{ size?: number; className?: string }>> = {
@@ -174,7 +178,10 @@ function syncSonnerHeights(
   const heights = toasts.map(t => {
     if (t.getAttribute('data-visible') === 'false') return 0
     const content = t.firstElementChild as HTMLElement | null
-    const h = content ? content.getBoundingClientRect().height : 0
+    // offsetHeight, not getBoundingClientRect: a back toast is scaled down in
+    // the deck (and the squish scales too), so the rect read 5-10% short and
+    // an opened stack overlapped. Layout height ignores transforms.
+    const h = content ? content.offsetHeight : 0
     return h > 0 ? h : PH
   })
 
@@ -368,8 +375,10 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   spring: springProp,
   bounce: bounceProp,
   showTimestamp: showTimestampProp,
+  titleMeta,
   showProgress: showProgressProp,
   toastId,
+  progress,
 }) => {
   const theme = useSyncExternalStore(subscribeGooeyTheme, getGooeyTheme, getGooeyThemeServerSnapshot)
   const closeButtonSetting = getGooeyCloseButton()
@@ -417,10 +426,37 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   const isExpanded = (hasDescription || hasAction) && !dismissing
 
   const [showBody, setShowBody] = useState(false)
+  // True from the moment a collapse starts: body text fades out before the blob
+  // shrinks over it, instead of lingering until the morph ends.
+  const [bodyOut, setBodyOut] = useState(false)
 
   // DOM refs
   const wrapperRef = useRef<HTMLDivElement>(null)
   const pathRef = useRef<SVGPathElement>(null)
+  const liquidRef = useRef<SVGRectElement>(null)
+  const liquidRatio = isLoading && progress != null ? Math.max(0, Math.min(1, progress)) : null
+  const liquidRatioRef = useRef(liquidRatio)
+  liquidRatioRef.current = liquidRatio
+  // Size the liquid to the blob's current box; it is clipped to the blob path.
+  // The wrapper is mirrored for right positions, so fill from the far end there
+  // so it always rises left → right on screen.
+  const placeLiquid = useCallback(() => {
+    const rect = liquidRef.current
+    const path = pathRef.current
+    const ratio = liquidRatioRef.current
+    if (!rect || !path || ratio == null) return
+    let box: DOMRect
+    try { box = path.getBBox() } catch { return } // ponytail: jsdom has no getBBox
+    const w = box.width * ratio
+    rect.setAttribute('x', String(isRight && !isCenter ? box.x + box.width - w : box.x))
+    rect.setAttribute('y', String(box.y))
+    rect.setAttribute('width', String(w))
+    rect.setAttribute('height', String(box.height))
+  }, [isRight, isCenter])
+  // flush() is a stable callback, so it reads the latest placeLiquid through a ref
+  const placeLiquidRef = useRef(placeLiquid)
+  placeLiquidRef.current = placeLiquid
+  useEffect(placeLiquid, [placeLiquid, liquidRatio])
   const headerRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
 
@@ -431,6 +467,10 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
   // Animated state (not React state — avoids re-renders during animation)
   const morphTRef = useRef(0)
+  // Armed when an expand starts, latched once it reaches t >= 1, so the
+  // spring's overshoot dip just under 1 (a 1-2px wobble) doesn't re-clip the
+  // content (confetti, focus rings past the edge). Off when a collapse starts.
+  const openedRef = useRef<'off' | 'armed' | 'latched'>('off')
   const aDims = useRef({ pw: 0, bw: 0, th: 0 }) // animated dims
   const dimsRef = useRef({ pw: 0, bw: 0, th: 0 }) // latest measured dims
 
@@ -472,8 +512,20 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     } else {
       pathRef.current?.setAttribute('d', morphPath(p, b, h, t))
     }
+    placeLiquidRef.current()
 
-    if (t >= 1) {
+    // The size the path above is drawn at, so the content is clipped to exactly
+    // the blob: morphPath draws a bare pill until the body is 8px tall, and its
+    // body grows by t on top of the already-interpolated aDims.
+    const pillW = Math.min(p, b)
+    const centerFullW = centerPos ? Math.max(dimsRef.current.bw, expandedDimsRef.current.bw, p) : 0
+    const bodyH = PH + (h - PH) * t
+    const bare = bodyH - PH < 8
+    const currentW = bare ? pillW : pillW + ((centerPos ? centerFullW : b) - pillW) * t
+    const currentH = bare ? PH : bodyH
+
+    if (openedRef.current === 'armed' && morphTRef.current >= 1) openedRef.current = 'latched'
+    if (t >= 1 || (openedRef.current === 'latched' && t > 0)) {
       // Fully expanded: clear all constraints
       if (wrapperRef.current) {
         wrapperRef.current.style.width = ''
@@ -482,17 +534,22 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         contentRef.current.style.width = ''
         contentRef.current.style.overflow = ''
         contentRef.current.style.maxHeight = ''
-        contentRef.current.style.clipPath = ''
+        // Spring dip after the open: below the pill line, clip to the blob's
+        // body so text never sits outside it; above the line nothing is
+        // clipped, so the achievement confetti can fly up past the card.
+        if (t >= 1) {
+          contentRef.current.style.clipPath = ''
+        } else {
+          const W = dimsRef.current.bw
+          const L = centerPos ? (W - currentW) / 2 : rightSide ? W - currentW : 0
+          const R = L + currentW
+          const F = 200 // free margin around the card for the confetti
+          contentRef.current.style.clipPath = `polygon(${-F}px ${-F}px, ${W + F}px ${-F}px, ${W + F}px ${PH}px, ${R}px ${PH}px, ${R}px ${currentH}px, ${L}px ${currentH}px, ${L}px ${PH}px, ${-F}px ${PH}px)`
+        }
       }
     } else if (t > 0) {
       // Morphing: lock content at final target width + clip-path (prevents text reflow)
       const targetBw = dimsRef.current.bw
-      const targetTh = dimsRef.current.th
-      const pillW = Math.min(p, b)
-      const currentW = pillW + (b - pillW) * t
-      const currentH = PH + (targetTh - PH) * t
-      // Center: use stable full width (dimsRef may shrink during collapse)
-      const centerFullW = centerPos ? Math.max(dimsRef.current.bw, expandedDimsRef.current.bw, p) : 0
       if (wrapperRef.current) {
         wrapperRef.current.style.width = (centerPos ? centerFullW : currentW) + 'px'
       }
@@ -513,7 +570,6 @@ export const GooeyToast: FC<GooeyToastProps> = ({
       }
     } else {
       // Compact: constrain to pill dimensions
-      const pillW = Math.min(p, b)
       if (wrapperRef.current) {
         // Center: keep body width so pill SVG offset stays consistent (no frame jump)
         const centerBw = centerPos ? Math.max(dimsRef.current.bw, expandedDimsRef.current.bw, p) : pillW
@@ -552,6 +608,8 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     const cs = getComputedStyle(contentRef.current)
     const paddingX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)
     const pw = headerRef.current.offsetWidth + paddingX
+    // Lets the expanded card's min-width keep a shoulder past the pill (CSS).
+    contentRef.current.style.setProperty('--gooey-pill-w', `${Math.round(pw)}px`)
     const bw = contentRef.current.offsetWidth
     const th = contentRef.current.offsetHeight
 
@@ -569,13 +627,18 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     measure()
     const t = setTimeout(measure, 100)
     return () => clearTimeout(t)
-  }, [effectiveTitle, effectivePhase, isExpanded, showBody, effectiveDescription, effectiveAction, measure])
+  }, [effectiveTitle, titleMeta, effectivePhase, isExpanded, showBody, effectiveDescription, effectiveAction, liquidRatio != null, measure])
 
   useEffect(() => {
     if (!contentRef.current) return
     const ro = new ResizeObserver(measure)
     ro.observe(contentRef.current)
-    return () => ro.disconnect()
+    // The "+N" deck label is added by CSS when GooeyToaster marks this toast's
+    // <li>; re-measure then so the pill grows to fit it.
+    const li = contentRef.current.closest('[data-sonner-toast]')
+    const mo = li ? new MutationObserver(() => measure()) : null
+    if (li && mo) mo.observe(li, { attributes: true, attributeFilter: ['data-gooey-more', 'data-expanded'] })
+    return () => { ro.disconnect(); mo?.disconnect() }
   }, [measure])
 
   const { pw, bw, th } = dims
@@ -596,15 +659,17 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     if (now - lastSquishTime.current < 300) return
     lastSquishTime.current = now
     blobSquishCtrl.current?.stop()
+    // The whole toast (blob, icon and title) jiggles together, on open and close.
     const el = wrapperRef.current
+    // Collapse squish fires when the blob lands on the pill, so it uses the
+    // same jello as the open (the spring timing still follows collapseDur).
     const springConfig = phase === 'collapse'
       ? squishSpring(collapseDur, DEFAULT_COLLAPSE_DUR, bounceVal)
       : squishSpring(expandDur, DEFAULT_EXPAND_DUR, bounceVal)
-    // Softer squish on collapse — blob is wider so same % looks more drastic
     // Scale squish intensity with bounce (0.05=subtle, 0.8=dramatic)
     const bScale = bounceVal / 0.4
-    const compressY = (phase === 'collapse' ? 0.035 : 0.12) * bScale
-    const expandX = (phase === 'collapse' ? 0.018 : 0.06) * bScale
+    const compressY = 0.12 * bScale
+    const expandX = 0.06 * bScale
     blobSquishCtrl.current = animate(0, 1, {
       ...springConfig,
       onUpdate: (v) => {
@@ -612,8 +677,11 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         const sy = 1 - compressY * intensity
         const sx = 1 + expandX * intensity
         const mirror = el.style.transform?.includes('scaleX(-1)') ? 'scaleX(-1) ' : ''
-        // Anchor squish at pill (top of blob) so body feels like it expands from pill center
-        el.style.transformOrigin = 'center top'
+        // Anchor the squish at the edge the toast lands on: the pill side (top)
+        // normally, the bottom edge for bottom positions, so it squashes into
+        // the floor there instead of springing off the ceiling.
+        const bottomY = el.closest('[data-sonner-toast]')?.getAttribute('data-y-position') === 'bottom'
+        el.style.transformOrigin = bottomY ? 'center bottom' : 'center top'
         el.style.transform = mirror + `scaleX(${sx}) scaleY(${sy})`
       },
       onComplete: () => {
@@ -638,12 +706,9 @@ export const GooeyToast: FC<GooeyToastProps> = ({
       return
     }
 
-    // During morph animation — just update target dims, morph callback reads them
-    if (morphTRef.current > 0 && morphTRef.current < 1) {
-      aDims.current = target
-      flush()
-      return
-    }
+    // During morph animation — the morph reads the new target from dimsRef each
+    // frame; writing it here too made the blob jump between the two (jitter).
+    if (morphTRef.current > 0 && morphTRef.current < 1) return
 
     // Expanded and settled (morph done) — update immediately
     if (showBody) {
@@ -663,8 +728,9 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
     pillResizeCtrl.current?.stop()
     // Fire vertical squish alongside the horizontal resize
-    // Skip if recently collapsed or about to expand (promise resolve/reject)
-    if (Date.now() - collapseEndTime.current > 500 && !isExpanded) {
+    // Skip only right after a collapse; a resize before an expand gets its own
+    // squish too (the 300ms throttle in triggerLandingSquish stops doubles).
+    if (Date.now() - collapseEndTime.current > 500) {
       triggerLandingSquish('expand')
     }
     const pillResizeTransition = useSpring
@@ -734,6 +800,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   // Phase 1: expand (delay showBody) or collapse (reverse morph)
   useEffect(() => {
     if (isExpanded) {
+      setBodyOut(false)
       const delay = prefersReducedMotion ? 0 : (330)
       const t1 = setTimeout(() => setShowBody(true), delay)
       return () => clearTimeout(t1)
@@ -764,19 +831,34 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         ? { ...expandedDimsRef.current }
         : { ...aDims.current }
 
-      const isPreDismiss = preDismissRef.current
       const collapseDur = 0.9
-      // Use easing when spring is disabled or during pre-dismiss
-      const collapseTransition = (isPreDismiss || !useSpring)
+      // Spring like the open (including the auto-collapse before dismiss), so
+      // closing has the same bounce; plain easing only when spring is off.
+      const collapseTransition = !useSpring
         ? { duration: collapseDur, ease: SMOOTH_EASE }
         : { type: 'spring' as const, duration: collapseDur, bounce: bounceVal * 0.875 }
 
-      // Fire squish immediately as collapse begins — don't wait for morph to finish
-      triggerLandingSquish('collapse')
+      // Fade the body text out first (0.12s), then shrink the blob, so its
+      // edge never sweeps over text that is still visible.
+      setBodyOut(true)
+      // Hold the toast's box at the blob's height while it shrinks: the content drops to
+      // pill size first, and bottom-anchored toasts would jump down with it.
+      if (wrapperRef.current) wrapperRef.current.style.minHeight = aDims.current.th + 'px'
 
+      // Jello from the shrink itself: the squash starts mid-shrink and peaks as the
+      // blob reaches the pill, then rebounds, like the open. The shrink itself
+      // is clamped at the pill so it never undershoots and creeps back.
+      let landed = false
+
+      openedRef.current = 'off'
       morphCtrl.current = animate(morphTRef.current, 0, {
         ...collapseTransition,
-        onUpdate: (t) => {
+        delay: 0.12,
+        onUpdate: (raw) => {
+          const t = Math.max(raw, 0)
+          // Start the squash while still shrinking (like the open, which starts it a
+          // third of the way in) so its peak lands as the blob reaches the pill:
+          if (!landed && t < 0.6) { landed = true; triggerLandingSquish('collapse') }
           morphTRef.current = t
           aDims.current = {
             pw: targetDims.pw + (savedDims.pw - targetDims.pw) * t,
@@ -784,6 +866,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
             th: targetDims.th + (savedDims.th - targetDims.th) * t,
           }
           flush()
+          if (wrapperRef.current) wrapperRef.current.style.minHeight = aDims.current.th + 'px'
           syncSonnerHeights(wrapperRef.current, true)
         },
         onComplete: () => {
@@ -792,6 +875,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
           preDismissRef.current = false
           collapseEndTime.current = Date.now()
           aDims.current = { ...targetDims }
+          if (wrapperRef.current) wrapperRef.current.style.minHeight = ''
           flush()
           syncSonnerHeights(wrapperRef.current, true)
           setShowBody(false)
@@ -816,7 +900,9 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     - (prefersReducedMotion ? 10 : 900)
   useEffect(() => {
     if (!showBody || actionSuccess || dismissing) return
-    if (fullDelay <= 0) return
+    // Infinity (or any non-finite value) means stay open: no timer at all.
+    // setTimeout(Infinity) would fire at once and close the toast immediately.
+    if (fullDelay <= 0 || !Number.isFinite(fullDelay)) return
 
     // Don't start timer while hovered (individual or container) — pause and resume on unhover
     if (hoveredRef.current || containerHoveredRef.current) return
@@ -859,6 +945,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     // Stop collapse morph, reset state
     morphCtrl.current?.stop()
     collapsingRef.current = false
+    if (wrapperRef.current) wrapperRef.current.style.minHeight = ''
     preDismissRef.current = false
     remainingRef.current = null
     reExpandingRef.current = true
@@ -877,6 +964,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
     // Wait one frame for measure to update dimsRef with expanded content
     requestAnimationFrame(() => {
+      openedRef.current = 'armed'
       morphCtrl.current = animate(currentT, 1, {
         ...morphExpandTransition,
         onUpdate: (t) => {
@@ -958,6 +1046,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
       const morphExpandTransition = useSpring
         ? { type: 'spring' as const, duration: 0.9, bounce: bounceVal }
         : { duration: 0.6, ease: SMOOTH_EASE }
+      openedRef.current = 'armed'
       morphCtrl.current = animate(0, 1, {
         ...morphExpandTransition,
         onUpdate: (t) => {
@@ -988,47 +1077,48 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
   // Header elastic squish: spring down when expanding, spring back once on collapse/dismiss
   const headerSquished = useRef(false)
+  const headerV = useRef(0) // current header squish (0 = full size, 1 = squished)
   useEffect(() => {
     if (!headerRef.current || prefersReducedMotion) return
     headerSquishCtrl.current?.stop()
     const el = headerRef.current
+    const setV = (v: number) => {
+      headerV.current = v
+      el.style.transform = `scale(${1 - 0.05 * v}) translateY(${v}px)`
+    }
 
-    if (showBody && !dismissing && !actionSuccess) {
+    // Squished only while a body is actually shown: an update that removes the
+    // body (card back to a pill without closing) must grow the title back too.
+    if (showBody && canExpand && !dismissing && !actionSuccess) {
       // Skip header squish when spring is disabled
       if (!useSpring) return
       // Squish down with elastic spring — scaled to expand timing
       headerSquished.current = true
-      headerSquishCtrl.current = animate(0, 1, {
+      headerSquishCtrl.current = animate(headerV.current, 1, {
         ...squishSpring(expandDur, DEFAULT_EXPAND_DUR, bounceVal),
-        onUpdate: (v) => {
-          const scale = 1 - 0.05 * v
-          const pushY = v * 1
-          el.style.transform = `scale(${scale}) translateY(${pushY}px)`
-        },
+        onUpdate: setV,
       })
-    } else if (headerSquished.current) {
-      // Spring back to normal — match morph transition type
+    } else if (headerSquished.current || headerV.current !== 0) {
+      // Grow back with the same jello spring as the open, starting with the
+      // collapse shrink (0.12s, after the text fade), from wherever it is now.
+      // Checking headerV too means a grow-back cut short by a re-render (state
+      // changes mid-close) restarts instead of leaving the title stuck at 95%.
       headerSquished.current = false
-      // Use easing when spring is disabled or during pre-dismiss
-      const isSpringCollapse = !preDismissRef.current && useSpring
-      const transition = isSpringCollapse
-        ? squishSpring(collapseDur, DEFAULT_COLLAPSE_DUR, bounceVal)
+      const transition = useSpring
+        ? { ...squishSpring(expandDur, DEFAULT_EXPAND_DUR, bounceVal), delay: 0.12 }
         : { duration: collapseDur * 0.5, ease: SMOOTH_EASE }
-      headerSquishCtrl.current = animate(1, 0, {
+      headerSquishCtrl.current = animate(headerV.current, 0, {
         ...transition,
-        onUpdate: (v) => {
-          const scale = 1 - 0.05 * v
-          const pushY = v * 1
-          el.style.transform = `scale(${scale}) translateY(${pushY}px)`
-        },
+        onUpdate: setV,
         onComplete: () => {
+          headerV.current = 0
           el.style.transform = ''
         },
       })
     }
 
     return () => { headerSquishCtrl.current?.stop() }
-  }, [showBody, dismissing, actionSuccess, prefersReducedMotion, expandDur, collapseDur, useSpring])
+  }, [showBody, canExpand, dismissing, actionSuccess, prefersReducedMotion, expandDur, collapseDur, useSpring])
 
   // Keep Sonner's toast stacking in sync when it re-renders (e.g. hover expand/collapse).
   // Sonner overwrites --offset/--initial-height with stale values from its React state,
@@ -1145,9 +1235,9 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
   const renderIcon = () => {
     if (!actionSuccess && icon) return icon
-    if (isLoading) return <SpinnerIcon size={18} className={styles.spinnerSpin} />
+    if (isLoading) return <SpinnerIcon size={20} className={styles.spinnerSpin} />
     const IconComponent = phaseIconMap[effectivePhase]
-    return <IconComponent size={18} />
+    return <IconComponent size={20} />
   }
 
   const iconTransition = useMemo(
@@ -1181,7 +1271,11 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   )
 
   const iconAndTitle = (
-    <>{iconEl}{titleEl}</>
+    <>
+      {iconEl}{titleEl}
+      {titleMeta && <span className={styles.titleMeta}>{titleMeta}</span>}
+      {liquidRatio != null && <span className={styles.liquidPercent}>{Math.round(liquidRatio * 100)}%</span>}
+    </>
   )
 
   // Memoize base position style so a new object isn't created every render
@@ -1222,17 +1316,37 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   const handleMouseEnter = useCallback(() => { hoveredRef.current = true; setHovered(true) }, [])
   const handleMouseLeave = useCallback(() => { hoveredRef.current = false; setHovered(false) }, [])
 
+  // useId gives ":r0:"-style ids; colons would break url(#id)
+  const sheenId = `gooey-sheen-${useId().replace(/:/g, '')}`
+
   return (
-    <div ref={wrapperRef} className={`${styles.wrapper}${classNames?.wrapper ? ` ${classNames.wrapper}` : ''}`} style={wrapperStyle} role={effectivePhase === 'error' || effectivePhase === 'warning' ? 'alert' : 'status'} aria-live={effectivePhase === 'error' || effectivePhase === 'warning' ? 'assertive' : 'polite'} aria-atomic="true" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} data-center={isCenter || undefined} data-theme={theme}>
+    <div ref={wrapperRef} className={`${styles.wrapper}${classNames?.wrapper ? ` ${classNames.wrapper}` : ''}`} style={wrapperStyle} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} data-center={isCenter || undefined} data-theme={theme} data-pill-w={Math.round(pw) || undefined}>
       {/* SVG background — overflow visible, path controls shape */}
       <svg
         className={styles.blobSvg}
         aria-hidden
       >
+        {/* Sheen for the opt-in elevated finish; only used when CSS points fill at it */}
+        <defs>
+          <linearGradient id={sheenId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className={styles.sheenStopTop} />
+            <stop offset="1" className={styles.sheenStopBottom} />
+          </linearGradient>
+          {liquidRatio != null && (
+            <clipPath id={`${sheenId}-clip`}>
+              <use href={`#${sheenId}-path`} />
+            </clipPath>
+          )}
+        </defs>
         <path
           ref={pathRef}
+          id={`${sheenId}-path`}
           className={styles.blobPath}
+          style={{ '--_gooey-sheen-fill': `url(#${sheenId})` } as React.CSSProperties}
         />
+        {liquidRatio != null && (
+          <rect ref={liquidRef} className={styles.liquid} clipPath={`url(#${sheenId}-clip)`} />
+        )}
       </svg>
 
       {/* Close button — shown on hover when enabled via GooeyToaster closeButton prop */}
@@ -1267,23 +1381,28 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         <div ref={headerRef} className={`${styles.header} ${titleColorMap[effectivePhase]}${classNames?.header ? ` ${classNames.header}` : ''}`}>
           {iconAndTitle}
           {/* No-body toasts: timestamp inline after the title (hidden after action success) */}
-          {!hasDescription && !hasAction && !actionSuccess && showTimestamp && <span className={styles.timestamp}>{timestampStr}</span>}
+          {!hasDescription && !hasAction && !actionSuccess && showTimestamp && liquidRatio == null && <span className={styles.timestamp}>{timestampStr}</span>}
         </div>
 
         <AnimatePresence>
-          {showBody && hasDescription && !dismissing && (
+          {showBody && hasDescription && !dismissing && !bodyOut && (
             <motion.div
               key="description"
               className={`${styles.description}${classNames?.description ? ` ${classNames.description}` : ''}`}
               style={{ textAlign: 'left' }}
               initial={prefersReducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
             >
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              {/* Plain-text descriptions share a row with the timestamp; a custom
+                  body (any React node) gets the full width and the timestamp
+                  moves to its own line, so the two never overlap. */}
+              <div style={typeof effectiveDescription === 'string'
+                ? { display: 'flex', alignItems: 'flex-start', gap: '10px' }
+                : { display: 'flex', flexDirection: 'column-reverse', gap: '8px' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>{effectiveDescription}</div>
-                {showTimestamp && <span className={styles.timestamp}>{timestampStr}</span>}
+                {showTimestamp && <span className={styles.timestamp} style={typeof effectiveDescription === 'string' ? undefined : { alignSelf: 'flex-end', paddingLeft: 0 }}>{timestampStr}</span>}
               </div>
             </motion.div>
           )}
@@ -1291,14 +1410,14 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
         {/* Body toasts without description: timestamp on its own line */}
         <AnimatePresence>
-          {showBody && !hasDescription && hasAction && !dismissing && showTimestamp && (
+          {showBody && !hasDescription && hasAction && !dismissing && !bodyOut && showTimestamp && (
             <motion.div
               key="timestamp-body"
               className={styles.timestamp}
               style={{ textAlign: 'right', marginTop: 8, paddingLeft: 0 }}
               initial={prefersReducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
             >
               {timestampStr}
@@ -1307,13 +1426,13 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         </AnimatePresence>
 
         <AnimatePresence>
-          {showBody && hasAction && effectiveAction && !dismissing && (
+          {showBody && hasAction && effectiveAction && !dismissing && !bodyOut && (
             <motion.div
               key="action"
               className={`${styles.actionWrapper}${classNames?.actionWrapper ? ` ${classNames.actionWrapper}` : ''}`}
               initial={prefersReducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.35, ease: [0.4, 0, 0.2, 1], delay: 0.1 }}
             >
               <button
@@ -1330,11 +1449,14 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
         {/* Mounted only once the body has expanded, so the shrink animation starts
             when the toast opens and runs in sync with the dismiss timer. */}
-        {showProgress && showBody && !actionSuccess && fullDelay > 0 && (
+        {showProgress && showBody && !actionSuccess && fullDelay > 0 && Number.isFinite(fullDelay) && (
           <div
             key={progressKey}
             className={`${styles.progressWrapper}${hovered || containerHovered ? ` ${styles.progressPaused}` : ''}`}
             data-testid="gooey-progress"
+            // Fades with the rest of the body (120ms) before the collapse shrink,
+            // instead of unmounting and dropping the card height in one frame.
+            style={bodyOut ? { opacity: 0, transition: "opacity 0.12s" } : undefined}
           >
             <div
               className={`${styles.progressBar} ${progressColorMap[effectivePhase]}`}

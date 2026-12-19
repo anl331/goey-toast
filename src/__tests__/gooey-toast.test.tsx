@@ -36,7 +36,9 @@ describe('Icon components', () => {
     expect(svg).toBeInTheDocument()
     expect(svg.getAttribute('width')).toBe('18')
     expect(svg.getAttribute('height')).toBe('18')
-    expect(svg.getAttribute('stroke')).toBe('currentColor')
+    // Solid dot in the type color (currentColor) with a white glyph
+    expect(svg.querySelector('circle')!.getAttribute('fill')).toBe('currentColor')
+    expect(svg.getAttribute('stroke')).toBe('#ffffff')
   })
 
   it('ErrorIcon renders an SVG with correct size and stroke', () => {
@@ -45,7 +47,9 @@ describe('Icon components', () => {
     expect(svg).toBeInTheDocument()
     expect(svg.getAttribute('width')).toBe('18')
     expect(svg.getAttribute('height')).toBe('18')
-    expect(svg.getAttribute('stroke')).toBe('currentColor')
+    // Solid dot in the type color (currentColor) with a white glyph
+    expect(svg.querySelector('circle')!.getAttribute('fill')).toBe('currentColor')
+    expect(svg.getAttribute('stroke')).toBe('#ffffff')
   })
 
   it('WarningIcon renders an SVG with correct size and stroke', () => {
@@ -54,6 +58,9 @@ describe('Icon components', () => {
     expect(svg).toBeInTheDocument()
     expect(svg.getAttribute('width')).toBe('18')
     expect(svg.getAttribute('height')).toBe('18')
+    // Yellow dot in the type color with a small ink triangle inside
+    expect(svg.querySelector('circle')!.getAttribute('fill')).toBe('currentColor')
+    expect(svg.querySelector('.gooey-warningGlyph')!.getAttribute('fill')).toBe('#17150F')
     expect(svg.getAttribute('stroke')).toBe('currentColor')
   })
 
@@ -63,7 +70,9 @@ describe('Icon components', () => {
     expect(svg).toBeInTheDocument()
     expect(svg.getAttribute('width')).toBe('18')
     expect(svg.getAttribute('height')).toBe('18')
-    expect(svg.getAttribute('stroke')).toBe('currentColor')
+    // Solid dot in the type color (currentColor) with a white glyph
+    expect(svg.querySelector('circle')!.getAttribute('fill')).toBe('currentColor')
+    expect(svg.getAttribute('stroke')).toBe('#ffffff')
   })
 
   it('SpinnerIcon renders an SVG with spin animation', () => {
@@ -185,6 +194,23 @@ describe('gooeyToast API', () => {
 
   it('has update method as a function', () => {
     expect(typeof gooeyToast.update).toBe('function')
+  })
+
+  it('dismiss() with no id lets the cards leave one by one, newest first', () => {
+    vi.useFakeTimers()
+    _resetQueue()
+    const a = gooeyToast.success('A')
+    const b = gooeyToast.success('B')
+    const c = gooeyToast.success('C')
+    vi.mocked(toast.dismiss).mockClear()
+
+    gooeyToast.dismiss()
+    expect(vi.mocked(toast.dismiss).mock.calls).toEqual([[c]])
+    vi.advanceTimersByTime(70)
+    expect(vi.mocked(toast.dismiss).mock.calls).toEqual([[c], [b]])
+    vi.advanceTimersByTime(70)
+    expect(vi.mocked(toast.dismiss).mock.calls).toEqual([[c], [b], [a]])
+    vi.useRealTimers()
   })
 })
 
@@ -498,6 +524,17 @@ describe('gooeyToast.update', () => {
     expect(screen.getByText('Updated title')).toBeInTheDocument()
   })
 
+  it('renders titleMeta after the title and updates it in place', () => {
+    const { id, container } = createAndRenderToast('Update available', { titleMeta: 'v2.4' })
+    const meta = container.querySelector('.gooey-header .gooey-titleMeta')
+    expect(meta).toHaveTextContent('v2.4')
+    expect(meta?.previousElementSibling).toHaveClass('gooey-title')
+
+    act(() => { gooeyToast.update(id, { titleMeta: 'v2.5' }) })
+
+    expect(container.querySelector('.gooey-titleMeta')).toHaveTextContent('v2.5')
+  })
+
   it('updates the description of an active toast', () => {
     const { id } = createAndRenderToast('Title', { description: 'Original description' })
     act(() => { vi.advanceTimersByTime(400) })
@@ -510,13 +547,12 @@ describe('gooeyToast.update', () => {
 
   it('updates the type of an active toast', () => {
     const { id } = createAndRenderToast('Notification')
-    // Default type renders with role="status"
-    expect(screen.getByRole('status')).toBeInTheDocument()
+    // The type's color class sits on the header that wraps the title
+    expect(screen.getByText('Notification').closest('.gooey-titleDefault')).not.toBeNull()
 
     act(() => { gooeyToast.update(id, { type: 'error' }) })
 
-    // Error type renders with role="alert"
-    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.getByText('Notification').closest('.gooey-titleError')).not.toBeNull()
   })
 
   it('updates the action of an active toast', () => {

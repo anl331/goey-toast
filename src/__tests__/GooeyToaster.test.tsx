@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, fireEvent, cleanup } from '@testing-library/react'
+import { render, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import { GooeyToaster } from '../components/GooeyToaster'
 import { _resetQueue, _getMostRecentActiveId } from '../gooey-toast'
 import { getContainerHovered } from '../context'
@@ -33,6 +33,11 @@ describe('GooeyToaster', () => {
   it('renders without crashing', () => {
     const { container } = render(<GooeyToaster />)
     expect(container).toBeDefined()
+  })
+
+  it("turns off Sonner's live region so toasts are announced once", () => {
+    const { getByTestId } = render(<GooeyToaster />)
+    expect(getByTestId('sonner-toaster').getAttribute('aria-live')).toBe('off')
   })
 
   it('renders with custom position', () => {
@@ -143,6 +148,31 @@ describe('GooeyToaster closeOnEscape', () => {
     expect(mockDismiss).not.toHaveBeenCalled()
   })
 
+  it('uses the elevated finish by default and drops it with elevated={false}', () => {
+    const { container, rerender } = render(<GooeyToaster />)
+    expect(container.querySelector('[data-gooey-elevated]')).not.toBeNull()
+    rerender(<GooeyToaster elevated={false} />)
+    expect(container.querySelector('[data-gooey-elevated]')).toBeNull()
+  })
+
+  it('labels the front toast of a collapsed stack with "+N" for the toasts behind it', async () => {
+    const { getByTestId } = render(<GooeyToaster />)
+    const ol = document.createElement('ol')
+    ol.setAttribute('data-sonner-toaster', '')
+    ol.innerHTML =
+      '<li data-sonner-toast data-front="true"></li><li data-sonner-toast data-front="false"></li><li data-sonner-toast data-front="false"></li>'
+    getByTestId('sonner-toaster').appendChild(ol)
+    const front = ol.firstElementChild as HTMLElement
+    await waitFor(() => expect(front.dataset.gooeyMore).toBe('2'))
+    expect(front.style.getPropertyValue('--gooey-more-label')).toBe('"+2"')
+    expect((ol.children[1] as HTMLElement).dataset.gooeyMore).toBeUndefined()
+
+    ol.children[2].setAttribute('data-removed', 'true')
+    await waitFor(() => expect(front.dataset.gooeyMore).toBe('1'))
+    ol.children[1].setAttribute('data-removed', 'true')
+    await waitFor(() => expect(front.dataset.gooeyMore).toBeUndefined())
+  })
+
   it('does nothing when Escape is pressed with no active toasts', () => {
     render(<GooeyToaster />)
 
@@ -209,5 +239,25 @@ describe('GooeyToaster container hover detection', () => {
     await flushFrame()
     expect(spy).not.toHaveBeenCalled()
     spy.mockRestore()
+  })
+})
+
+describe('GooeyToaster swipe axis', () => {
+  it('holds back pointermoves on a toast until one axis moves 10px', () => {
+    const { getByTestId } = render(<GooeyToaster />)
+    const li = document.createElement('li')
+    li.setAttribute('data-sonner-toast', '')
+    getByTestId('sonner-toaster').appendChild(li)
+    const seen: number[] = []
+    li.addEventListener('pointermove', (e) => seen.push(e.clientX))
+    fireEvent.pointerDown(li, { pointerId: 1, clientX: 100, clientY: 100 })
+    fireEvent.pointerMove(li, { pointerId: 1, clientX: 100, clientY: 106 }) // down 6: held
+    fireEvent.pointerMove(li, { pointerId: 1, clientX: 95, clientY: 106 }) // still under 10: held
+    fireEvent.pointerMove(li, { pointerId: 1, clientX: 88, clientY: 106 }) // left 12 wins the axis
+    fireEvent.pointerMove(li, { pointerId: 1, clientX: 90, clientY: 106 }) // passes from then on
+    expect(seen).toEqual([88, 90])
+    fireEvent.pointerUp(li, { pointerId: 1 })
+    fireEvent.pointerMove(li, { pointerId: 1, clientX: 91, clientY: 106 }) // hover after release: untouched
+    expect(seen).toEqual([88, 90, 91])
   })
 })

@@ -12,13 +12,15 @@ export const SuccessIcon: FC<SuccessIconProps> = ({ size = 20, className }) => (
     height={size}
     viewBox="0 0 24 24"
     fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
+    stroke="#ffffff"
+    strokeWidth={2.75}
     strokeLinecap="round"
     strokeLinejoin="round"
     className={className}
   >
-    <circle cx="12" cy="12" r="10" />
-    <path d="M9 12l2 2 4-4" />
+    {/* Solid dot in the type's color, white glyph on top */}
+    <circle cx="12" cy="12" r="12" fill="currentColor" stroke="none" />
+    <g className="gooey-iconBevel" stroke="none"><path d="M0.042 13A12 12 0 1 1 23.958 13A12 12 0 0 0 0.042 13Z" fill="#ffffff" fillOpacity={0.35} /><path d="M0.042 11A12 12 0 1 0 23.958 11A12 12 0 0 1 0.042 11Z" fill="#000000" fillOpacity={0.12} /></g>
+    <path d="M7.5 12.5l3 3 6-6.5" />
   </svg>
 )

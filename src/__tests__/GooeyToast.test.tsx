@@ -26,6 +26,18 @@ describe('GooeyToast', () => {
     expect(screen.getByText('Loading...')).toBeInTheDocument()
   })
 
+  it('shows liquid fill and a percentage while loading with progress', () => {
+    const { container, rerender } = render(<GooeyToast title="Uploading" type="info" phase="loading" progress={0.42} />)
+    expect(screen.getByText('42%')).toBeInTheDocument()
+    expect(container.querySelector('rect.gooey-liquid')).not.toBeNull()
+    // Clamped, and gone once the toast is no longer loading
+    rerender(<GooeyToast title="Uploading" type="info" phase="loading" progress={1.7} />)
+    expect(screen.getByText('100%')).toBeInTheDocument()
+    rerender(<GooeyToast title="Done" type="success" phase="success" progress={1} />)
+    expect(screen.queryByText('100%')).toBeNull()
+    expect(container.querySelector('rect.gooey-liquid')).toBeNull()
+  })
+
   it('renders in compact pill shape during loading phase', () => {
     const { container } = render(
       <GooeyToast title="Loading..." type="success" phase="loading" />
@@ -233,52 +245,20 @@ describe('GooeyToast', () => {
   })
 
   describe('ARIA accessibility', () => {
-    it('sets role="status" and aria-live="polite" for success toasts', () => {
-      const { container } = render(
-        <GooeyToast title="Done!" type="success" phase="success" />
-      )
-      const wrapper = container.firstChild as HTMLElement
-      expect(wrapper.getAttribute('role')).toBe('status')
-      expect(wrapper.getAttribute('aria-live')).toBe('polite')
-      expect(wrapper.getAttribute('aria-atomic')).toBe('true')
-    })
-
-    it('sets role="status" and aria-live="polite" for info toasts', () => {
-      const { container } = render(
-        <GooeyToast title="Info" type="info" phase="info" />
-      )
-      const wrapper = container.firstChild as HTMLElement
-      expect(wrapper.getAttribute('role')).toBe('status')
-      expect(wrapper.getAttribute('aria-live')).toBe('polite')
-    })
-
-    it('sets role="status" and aria-live="polite" for default toasts', () => {
-      const { container } = render(
-        <GooeyToast title="Hello" type="default" phase="default" />
-      )
-      const wrapper = container.firstChild as HTMLElement
-      expect(wrapper.getAttribute('role')).toBe('status')
-      expect(wrapper.getAttribute('aria-live')).toBe('polite')
-    })
-
-    it('sets role="alert" and aria-live="assertive" for error toasts', () => {
-      const { container } = render(
-        <GooeyToast title="Error!" type="error" phase="error" />
-      )
-      const wrapper = container.firstChild as HTMLElement
-      expect(wrapper.getAttribute('role')).toBe('alert')
-      expect(wrapper.getAttribute('aria-live')).toBe('assertive')
-      expect(wrapper.getAttribute('aria-atomic')).toBe('true')
-    })
-
-    it('sets role="alert" and aria-live="assertive" for warning toasts', () => {
-      const { container } = render(
-        <GooeyToast title="Warning!" type="warning" phase="warning" />
-      )
-      const wrapper = container.firstChild as HTMLElement
-      expect(wrapper.getAttribute('role')).toBe('alert')
-      expect(wrapper.getAttribute('aria-live')).toBe('assertive')
-    })
+    // The persistent AriaLiveAnnouncer in GooeyToaster is the single source of
+    // screen reader announcements. The toast itself must not be a live region,
+    // or each toast is read twice.
+    it.each(['default', 'success', 'info', 'error', 'warning'] as const)(
+      'does not make %s toasts a live region',
+      (type) => {
+        const { container } = render(
+          <GooeyToast title="Hello" type={type} phase={type} />
+        )
+        const wrapper = container.firstChild as HTMLElement
+        expect(wrapper.getAttribute('role')).toBeNull()
+        expect(wrapper.getAttribute('aria-live')).toBeNull()
+      }
+    )
 
     it('hides SVG blob from screen readers with aria-hidden', () => {
       const { container } = render(

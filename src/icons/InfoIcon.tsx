@@ -12,14 +12,16 @@ export const InfoIcon: FC<InfoIconProps> = ({ size = 20, className }) => (
     height={size}
     viewBox="0 0 24 24"
     fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
+    stroke="#ffffff"
+    strokeWidth={2.75}
     strokeLinecap="round"
     strokeLinejoin="round"
     className={className}
   >
-    <circle cx="12" cy="12" r="10" />
-    <line x1="12" y1="16" x2="12" y2="12" />
-    <line x1="12" y1="8" x2="12.01" y2="8" />
+    {/* Solid dot in the type's color, white glyph on top */}
+    <circle cx="12" cy="12" r="12" fill="currentColor" stroke="none" />
+    <g className="gooey-iconBevel" stroke="none"><path d="M0.042 13A12 12 0 1 1 23.958 13A12 12 0 0 0 0.042 13Z" fill="#ffffff" fillOpacity={0.35} /><path d="M0.042 11A12 12 0 1 0 23.958 11A12 12 0 0 1 0.042 11Z" fill="#000000" fillOpacity={0.12} /></g>
+    <circle cx="12" cy="7.5" r="0.6" fill="#ffffff" />
+    <path d="M12 11v6" />
   </svg>
 )

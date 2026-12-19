@@ -7,6 +7,9 @@ import { warmGooeySound } from '../sound'
 import { gooeyToast, _getMostRecentActiveId } from '../gooey-toast'
 import { AriaLiveAnnouncer } from './AriaLiveAnnouncer'
 
+// Movement on either axis before a swipe picks its axis (see the swipe effect below)
+const SWIPE_LOCK_PX = 10
+
 export function GooeyToaster({
   position = 'bottom-right',
   duration,
@@ -30,6 +33,7 @@ export function GooeyToaster({
   showTimestamp = true,
   sound = true,
   soundVolume = 0.4,
+  elevated = true,
 }: GooeyToasterProps) {
   const presetConfig = preset ? animationPresets[preset] : undefined
   const resolvedSpring = spring ?? presetConfig?.spring ?? true
@@ -120,11 +124,49 @@ export function GooeyToaster({
   // <ol> remounts (all toasts dismissed then new ones appear).
   const rootRef = useRef<HTMLDivElement>(null)
 
+  // Swipe axis: Sonner locks the swipe to whichever axis moves first by more
+  // than 1px, so a drag that starts a few px downward locks to y and a sideways
+  // slide after it never dismisses. Hold back pointermoves on a toast until one
+  // axis has moved SWIPE_LOCK_PX; Sonner then sees that move first and the
+  // dominant axis wins. Its deltas are measured from pointerdown, so nothing is lost.
+  // ponytail: works around Sonner 2.0.7's internal 1px lock; drop if Sonner adds a lock threshold.
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const starts = new Map<number, { x: number; y: number; held: boolean }>()
+    const onDown = (e: PointerEvent) => {
+      if ((e.target as Element).closest?.('[data-sonner-toast]')) starts.set(e.pointerId, { x: e.clientX, y: e.clientY, held: true })
+    }
+    const onMove = (e: PointerEvent) => {
+      const s = starts.get(e.pointerId)
+      if (!s?.held) return
+      if (Math.max(Math.abs(e.clientX - s.x), Math.abs(e.clientY - s.y)) < SWIPE_LOCK_PX) e.stopPropagation()
+      else s.held = false
+    }
+    const onEnd = (e: PointerEvent) => { starts.delete(e.pointerId) }
+    root.addEventListener('pointerdown', onDown, true)
+    root.addEventListener('pointermove', onMove, true)
+    root.addEventListener('pointerup', onEnd, true)
+    root.addEventListener('pointercancel', onEnd, true)
+    return () => {
+      root.removeEventListener('pointerdown', onDown, true)
+      root.removeEventListener('pointermove', onMove, true)
+      root.removeEventListener('pointerup', onEnd, true)
+      root.removeEventListener('pointercancel', onEnd, true)
+    }
+  }, [])
+
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
     // Sonner renders a persistent <section>; its <ol data-sonner-toaster> children come and go.
     const section = root.querySelector('section') ?? root
+    // Sonner makes its <section> a polite live region. AriaLiveAnnouncer already
+    // announces every toast (with the right politeness), so turn Sonner's off or
+    // screen readers read each toast twice.
+    // ponytail: DOM tweak on Sonner's element; Sonner sets the attribute once on mount
+    // and never changes it. Revisit if Sonner adds a prop for this.
+    if (section !== root) section.setAttribute('aria-live', 'off')
     const findOl = () => section.querySelector<HTMLElement>('[data-sonner-toaster]')
     let expandObs: MutationObserver | null = null
     let currentOl: HTMLElement | null = null
@@ -134,13 +176,72 @@ export function GooeyToaster({
       setContainerHovered(anyExpanded)
     }
 
+    // "+N" on the front toast of a collapsed deck: how many toasts sit behind it.
+    // ponytail: written as a data attribute on Sonner's <li>, CSS shows it; no React state.
+    const syncCount = (ol: HTMLElement) => {
+      const toasts = ol.querySelectorAll<HTMLElement>('[data-sonner-toast]:not([data-removed="true"])')
+      // Collapsed deck: each back layer takes the front toast's width, so the stack
+      // narrows evenly toward the back (Sonner's per-layer scale does the rest)
+      // instead of a wide card peeking out behind a short pill.
+      const blobWidth = (li: Element) => {
+        try {
+          return li.querySelector<SVGGraphicsElement>('.gooey-blobPath')?.getBBox().width ?? 0
+        } catch {
+          return 0 // ponytail: jsdom has no getBBox; no deck sizing there
+        }
+      }
+      const front = [...toasts].find((li) => li.dataset.front === 'true')
+      // Match the front toast's pill (header), not its expanded card, so the
+      // back layers stay heading-sized when the front one opens up.
+      const frontPill = Number(front?.querySelector<HTMLElement>('.gooey-wrapper')?.dataset.pillW)
+      const frontW = front ? frontPill || blobWidth(front) : 0
+      toasts.forEach((li) => {
+        const deckW = li !== front && frontW ? `${Math.round(frontW)}px` : ''
+        if (li.style.getPropertyValue('--gooey-deck-w') !== deckW) {
+          if (deckW) {
+            li.style.setProperty('--gooey-deck-w', deckW)
+            li.dataset.gooeyDeck = ''
+          } else {
+            li.style.removeProperty('--gooey-deck-w')
+            delete li.dataset.gooeyDeck
+          }
+        }
+        const more = li.dataset.front === 'true' && toasts.length > 1 ? String(toasts.length - 1) : ''
+        if ((li.dataset.gooeyMore ?? '') !== more) {
+          if (more) {
+            li.dataset.gooeyMore = more
+            li.style.setProperty('--gooey-more-label', `"+${more}"`)
+          } else {
+            delete li.dataset.gooeyMore
+            li.style.removeProperty('--gooey-more-label')
+          }
+        }
+      })
+    }
+
     const attach = (ol: HTMLElement) => {
       if (ol === currentOl) return
       expandObs?.disconnect()
       currentOl = ol
-      expandObs = new MutationObserver(() => syncFromExpanded(ol))
-      expandObs.observe(ol, { attributes: true, attributeFilter: ['data-expanded'], subtree: true })
+      // ponytail: blob "d" changes every animation frame while a toast morphs;
+      // coalesce to one sync per frame (a handful of getBBox calls).
+      let syncRaf = 0
+      expandObs = new MutationObserver(() => {
+        syncFromExpanded(ol)
+        if (syncRaf) return
+        syncRaf = requestAnimationFrame(() => {
+          syncRaf = 0
+          syncCount(ol)
+        })
+      })
+      expandObs.observe(ol, {
+        attributes: true,
+        attributeFilter: ['data-expanded', 'data-front', 'data-removed', 'd', 'data-pill-w'],
+        subtree: true,
+        childList: true,
+      })
       syncFromExpanded(ol)
+      syncCount(ol)
     }
 
     const el = findOl()
@@ -198,7 +299,7 @@ export function GooeyToaster({
 
   return (
     <>
-      <div ref={rootRef} style={{ display: 'contents' }}>
+      <div ref={rootRef} style={{ display: 'contents' }} data-gooey-elevated={elevated || undefined}>
       <Toaster
         position={position}
         duration={duration}

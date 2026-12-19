@@ -42,6 +42,117 @@
               box-shadow 0.2s !important;
 }
 
+/* Candy deck: while the stack is collapsed, toasts behind the front one show
+   only their shape, tinted one step deeper per layer, so the stack reads as
+   clean layers instead of overlapping text. Hovering the stack expands it and
+   brings everything back. */
+.gooey-wrapper { --_gooey-deck-tint: #17150F; }
+.gooey-wrapper[data-theme="dark"] { --_gooey-deck-tint: #ffffff; }
+/* "+N" after the front toast's title while the deck is collapsed (count set by GooeyToaster) */
+[data-sonner-toast][data-gooey-more][data-expanded="false"] .gooey-header::after {
+  content: var(--gooey-more-label);
+  flex-shrink: 0;
+  white-space: nowrap;
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--gooey-timestamp, var(--_gooey-timestamp));
+}
+/* Keep the timestamp whole next to "+N"; the pill re-measures to fit both. */
+[data-sonner-toast][data-gooey-more][data-expanded="false"] .gooey-header > .gooey-timestamp {
+  flex-shrink: 0;
+}
+.gooey-blobPath { transition: fill 0.25s ease; }
+/* The deck always peeks upward, like a stack of cards behind the front one.
+   Sonner already does this for bottom positions; for top positions it peeks
+   down, so flip the lift for collapsed back toasts only (the expanded layout
+   uses --offset and is unaffected). */
+[data-sonner-toast][data-y-position="top"][data-expanded="false"][data-front="false"] {
+  /* Small peeks (about 6px per layer) so two layers fit inside the toaster
+     offset instead of jamming against the top edge of the screen. */
+  --lift-amount: calc(-0.45 * var(--gap));
+}
+
+/* Exit: a small dip toward the screen, then away, so leaving feels physical.
+   Dismiss-all staggers the cards (see dismissGooeyToast). */
+[data-sonner-toast][data-removed="true"] .gooey-wrapper {
+  animation: gooey-exit-top 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+[data-sonner-toast][data-y-position="bottom"][data-removed="true"] .gooey-wrapper {
+  animation-name: gooey-exit-bottom;
+}
+@keyframes gooey-exit-top {
+  0% { transform: translateY(0); opacity: 1; }
+  35% { transform: translateY(5px); opacity: 1; }
+  100% { transform: translateY(-14px); opacity: 0; }
+}
+@keyframes gooey-exit-bottom {
+  0% { transform: translateY(0); opacity: 1; }
+  35% { transform: translateY(-5px); opacity: 1; }
+  100% { transform: translateY(14px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toast][data-removed="true"] .gooey-wrapper { animation: none; }
+}
+[data-sonner-toast][data-expanded="false"][data-front="false"] .gooey-content,
+[data-sonner-toast][data-expanded="false"][data-front="false"] .gooey-closeButton {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Out faster than the blob (0.2s), so a toast pushed back by a new one never
+   shows body text after the card behind it has faded. */
+[data-sonner-toast][data-expanded="false"][data-front="false"] .gooey-content {
+  transition: padding 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.1s ease;
+}
+/* Back layers are drawn as plain pills exactly as wide as the front toast
+   (--gooey-deck-w, set by GooeyToaster), so Sonner's per-layer scale makes
+   the deck smaller toward the back without stretching any rounded ends.
+   The blob itself fades out while collapsed and returns on expand. The
+   wrapper is already mirrored for right-side positions, so left: 0 is the
+   anchored edge. */
+[data-sonner-toast] .gooey-wrapper::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--gooey-deck-w, 0px);
+  height: 34px;
+  border-radius: 999px;
+  background: var(--_gooey-deck-fill, var(--gooey-fill, var(--_gooey-fill)));
+  box-shadow: 0 0 0 0.6px rgba(23, 21, 15, 0.2), 0 6px 14px rgba(23, 21, 15, 0.1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease; /* width follows the front blob frame by frame (GooeyToaster) */
+}
+[data-sonner-toast] .gooey-wrapper[data-theme="dark"]::after {
+  box-shadow: 0 0 0 0.6px rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.22);
+}
+[data-sonner-toast][data-x-position="center"] .gooey-wrapper::after {
+  left: calc(50% - var(--gooey-deck-w, 0px) / 2);
+}
+[data-sonner-toast][data-gooey-deck][data-expanded="false"][data-front="false"] .gooey-wrapper::after {
+  opacity: 1;
+}
+[data-sonner-toast][data-gooey-deck][data-expanded="false"][data-front="false"] .gooey-blobSvg {
+  opacity: 0;
+}
+.gooey-blobSvg { transition: opacity 0.2s ease; }
+[data-sonner-toast][data-expanded="false"][data-index="1"] .gooey-wrapper {
+  --_gooey-deck-fill: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 95%, var(--_gooey-deck-tint));
+}
+[data-sonner-toast][data-expanded="false"][data-index="2"] .gooey-wrapper,
+[data-sonner-toast][data-expanded="false"][data-index="3"] .gooey-wrapper {
+  --_gooey-deck-fill: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 90%, var(--_gooey-deck-tint));
+}
+[data-sonner-toast][data-expanded="false"][data-index="1"] .gooey-blobPath {
+  fill: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 95%, var(--_gooey-deck-tint));
+}
+[data-sonner-toast][data-expanded="false"][data-index="2"] .gooey-blobPath,
+[data-sonner-toast][data-expanded="false"][data-index="3"] .gooey-blobPath {
+  fill: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 90%, var(--_gooey-deck-tint));
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-sonner-toast][data-expanded="true"] {
     transition: opacity 0.01s, box-shadow 0.01s !important;
@@ -58,7 +169,7 @@
    element, ...) and it wins without specificity games. The library never
    declares the public vars itself.
 
-   Public vars: --gooey-fill, --gooey-border, --gooey-border-width,
+   Public vars: --gooey-fill, --gooey-border, --gooey-border-width, --gooey-title-text,
    --gooey-title-{default,success,error,warning,info,loading},
    --gooey-description, --gooey-timestamp, --gooey-close-fg,
    --gooey-action-{default,success,error,warning,info}-{bg,fg,bg-hover,bg-active},
@@ -66,80 +177,85 @@
    ============================================ */
 .gooey-wrapper {
   --_gooey-fill: #ffffff;
-  --_gooey-title-default: #555;
-  --_gooey-title-success: #4CAF50;
-  --_gooey-title-error: #E53935;
-  --_gooey-title-warning: #C49000;
-  --_gooey-title-info: #1E88E5;
-  --_gooey-title-loading: #555;
-  --_gooey-timestamp: #999;
-  --_gooey-description: #444;
-  --_gooey-close-fg: #444;
-  --_gooey-action-default-bg: #E8E8E8;
-  --_gooey-action-default-fg: #555;
-  --_gooey-action-default-bg-hover: #DCDCDC;
-  --_gooey-action-default-bg-active: #D0D0D0;
-  --_gooey-action-success-bg: #C8E6C9;
-  --_gooey-action-success-fg: #4CAF50;
-  --_gooey-action-success-bg-hover: #A5D6A7;
-  --_gooey-action-success-bg-active: #81C784;
-  --_gooey-action-error-bg: #FFCDD2;
-  --_gooey-action-error-fg: #E53935;
-  --_gooey-action-error-bg-hover: #EF9A9A;
-  --_gooey-action-error-bg-active: #E57373;
-  --_gooey-action-warning-bg: #FFECB3;
-  --_gooey-action-warning-fg: #C49000;
-  --_gooey-action-warning-bg-hover: #FFE082;
-  --_gooey-action-warning-bg-active: #FFD54F;
-  --_gooey-action-info-bg: #BBDEFB;
-  --_gooey-action-info-fg: #1E88E5;
-  --_gooey-action-info-bg-hover: #90CAF9;
-  --_gooey-action-info-bg-active: #64B5F6;
-  --_gooey-progress-track: rgba(0, 0, 0, 0.06);
-  --_gooey-progress-default: #999;
-  --_gooey-progress-success: #4CAF50;
-  --_gooey-progress-error: #E53935;
-  --_gooey-progress-warning: #C49000;
-  --_gooey-progress-info: #1E88E5;
+  /* Title text is ink; the per-type colors below tint the icon dot. */
+  --_gooey-title-text: #17150F;
+  --_gooey-title-default: #77736B; /* neutral gray: default toasts carry no color */
+  --_gooey-title-success: #1F9D55;
+  --_gooey-title-error: #D9342B;
+  --_gooey-title-warning: #F2B705;
+  --_gooey-title-info: #2563EB;
+  --_gooey-title-loading: #74706A;
+  --_gooey-timestamp: #74706A;
+  --_gooey-description: #4A4740;
+  --_gooey-close-fg: #4A4740;
+  /* Solid action fills; white text is at least 4.5:1 on each. */
+  --_gooey-action-default-bg: rgba(23, 21, 15, 0.06);
+  --_gooey-action-default-fg: #4A4740;
+  --_gooey-action-default-bg-hover: rgba(23, 21, 15, 0.1);
+  --_gooey-action-default-bg-active: rgba(23, 21, 15, 0.14);
+  --_gooey-action-success-bg: #16794A;
+  --_gooey-action-success-fg: #ffffff;
+  --_gooey-action-success-bg-hover: #12663E;
+  --_gooey-action-success-bg-active: #0F5634;
+  --_gooey-action-error-bg: #D9342B;
+  --_gooey-action-error-fg: #ffffff;
+  --_gooey-action-error-bg-hover: #BF2B23;
+  --_gooey-action-error-bg-active: #A8251E;
+  --_gooey-action-warning-bg: #94600F;
+  --_gooey-action-warning-fg: #ffffff;
+  --_gooey-action-warning-bg-hover: #7E520D;
+  --_gooey-action-warning-bg-active: #6B450B;
+  --_gooey-action-info-bg: #2563EB;
+  --_gooey-action-info-fg: #ffffff;
+  --_gooey-action-info-bg-hover: #1D4FD8;
+  --_gooey-action-info-bg-active: #1A44BD;
+  --_gooey-progress-track: rgba(23, 21, 15, 0.06);
+  --_gooey-progress-default: #77736B;
+  --_gooey-progress-success: #1F9D55;
+  --_gooey-progress-error: #D9342B;
+  --_gooey-progress-warning: #E0A100;
+  --_gooey-progress-info: #2563EB;
 }
 
 .gooey-wrapper[data-theme="dark"] {
-  --_gooey-fill: #1a1a1a;
-  --_gooey-title-default: #ccc;
-  --_gooey-title-success: #66BB6A;
-  --_gooey-title-error: #EF5350;
-  --_gooey-title-warning: #FFB300;
-  --_gooey-title-info: #42A5F5;
-  --_gooey-title-loading: #ccc;
-  --_gooey-timestamp: #777;
-  --_gooey-description: #e0e0e0;
-  --_gooey-close-fg: #e0e0e0;
-  --_gooey-action-default-bg: #3a3a3a;
-  --_gooey-action-default-fg: #ccc;
-  --_gooey-action-default-bg-hover: #444;
-  --_gooey-action-default-bg-active: #4e4e4e;
-  --_gooey-action-success-bg: #1b5e20;
-  --_gooey-action-success-fg: #66BB6A;
-  --_gooey-action-success-bg-hover: #2e7d32;
-  --_gooey-action-success-bg-active: #388e3c;
-  --_gooey-action-error-bg: #b71c1c;
-  --_gooey-action-error-fg: #EF5350;
-  --_gooey-action-error-bg-hover: #c62828;
-  --_gooey-action-error-bg-active: #d32f2f;
-  --_gooey-action-warning-bg: #4a3800;
-  --_gooey-action-warning-fg: #FFB300;
-  --_gooey-action-warning-bg-hover: #5c4600;
-  --_gooey-action-warning-bg-active: #6e5400;
-  --_gooey-action-info-bg: #0d47a1;
-  --_gooey-action-info-fg: #42A5F5;
-  --_gooey-action-info-bg-hover: #1565c0;
-  --_gooey-action-info-bg-active: #1976d2;
+  --_gooey-fill: #17150F;
+  --_gooey-title-text: #F5F3EE;
+  --_gooey-title-default: #8F8B83;
+  --_gooey-title-success: #34C172;
+  --_gooey-title-error: #F0554C;
+  --_gooey-title-warning: #F5C21B;
+  --_gooey-title-info: #5B8DEF;
+  --_gooey-title-loading: #9A958B;
+  --_gooey-timestamp: #9A958B;
+  --_gooey-description: #CFCBC2;
+  --_gooey-close-fg: #CFCBC2;
+  /* Same solid fills as light: white text stays at least 4.5:1. */
+  --_gooey-action-default-bg: rgba(255, 255, 255, 0.08);
+  --_gooey-action-default-fg: #E6E2D9;
+  --_gooey-action-default-bg-hover: rgba(255, 255, 255, 0.12);
+  --_gooey-action-default-bg-active: rgba(255, 255, 255, 0.16);
+  --_gooey-action-success-bg: #16794A;
+  --_gooey-action-success-fg: #ffffff;
+  --_gooey-action-success-bg-hover: #12663E;
+  --_gooey-action-success-bg-active: #0F5634;
+  --_gooey-action-error-bg: #D9342B;
+  --_gooey-action-error-fg: #ffffff;
+  --_gooey-action-error-bg-hover: #BF2B23;
+  --_gooey-action-error-bg-active: #A8251E;
+  --_gooey-action-warning-bg: #94600F;
+  --_gooey-action-warning-fg: #ffffff;
+  --_gooey-action-warning-bg-hover: #7E520D;
+  --_gooey-action-warning-bg-active: #6B450B;
+  --_gooey-action-info-bg: #2563EB;
+  --_gooey-action-info-fg: #ffffff;
+  --_gooey-action-info-bg-hover: #1D4FD8;
+  --_gooey-action-info-bg-active: #1A44BD;
   --_gooey-progress-track: rgba(255, 255, 255, 0.1);
-  --_gooey-progress-default: #888;
-  --_gooey-progress-success: #66BB6A;
-  --_gooey-progress-error: #EF5350;
-  --_gooey-progress-warning: #FFB300;
-  --_gooey-progress-info: #42A5F5;
+  --_gooey-progress-default: #8F8B83;
+  --_gooey-progress-success: #34C172;
+  --_gooey-progress-error: #F0554C;
+  --_gooey-progress-warning: #F5C21B;
+  --_gooey-progress-info: #5B8DEF;
 }
 
 /* ============================================
@@ -148,6 +264,9 @@
 .gooey-wrapper {
   pointer-events: auto;
   cursor: default;
+  /* Clicking, dragging or swiping a toast never selects its text. */
+  -webkit-user-select: none;
+  user-select: none;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   position: relative;
   width: fit-content;
@@ -160,8 +279,11 @@
   left: 0;
   overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.06))
-          drop-shadow(0 1px 4px rgba(0, 0, 0, 0.04));
+  /* Hairline edge + layered shadow. A filter on the SVG follows the blob path
+     as it morphs, which a box-shadow on the wrapper could not. */
+  filter: drop-shadow(0 0 0.6px rgba(23, 21, 15, 0.28))
+          drop-shadow(0 2px 3px rgba(23, 21, 15, 0.06))
+          drop-shadow(0 14px 22px rgba(23, 21, 15, 0.12));
 }
 
 .gooey-blobPath {
@@ -174,7 +296,7 @@
 .gooey-content {
   position: relative;
   z-index: 1;
-  transition: padding 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: padding 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
 }
 
 .gooey-contentCompact {
@@ -183,8 +305,11 @@
 
 .gooey-contentExpanded {
   padding: 7px 10px 16px 10px;
-  min-width: 300px;
-  max-width: 380px;
+  /* The card is always clearly wider than the pill (--gooey-pill-w is set by
+     the toast when it measures), so a long title still leaves a shoulder for
+     the goo neck to curve into. Capped to the screen. */
+  min-width: min(max(300px, calc(var(--gooey-pill-w, 0px) + 64px)), calc(100vw - 32px));
+  max-width: max(380px, calc(var(--gooey-pill-w, 0px) + 64px));
 }
 
 /* ============================================
@@ -195,6 +320,13 @@
   align-items: center;
   gap: 8px;
   color: inherit;
+  /* inline-flex sits on a text line by its first baseline, so an icon with
+     text in it (avatar initials, a "$") pushed the row down off-center.
+     Pin it to the top of the pill instead. */
+  vertical-align: top;
+  /* Long titles end in "…" instead of stretching the pill across the screen.
+     The pill is measured from this box, so the cap holds in every state. */
+  max-width: min(300px, calc(100vw - 96px));
 }
 
 .gooey-header > .gooey-title,
@@ -214,17 +346,18 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   line-height: 0;
 }
 
 .gooey-title {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1;
   white-space: nowrap;
-  color: inherit;
+  color: var(--gooey-title-text, var(--_gooey-title-text));
   padding: 0 4px 2px 2px;
 }
 
@@ -235,27 +368,89 @@
 .gooey-titleInfo { color: var(--gooey-title-info, var(--_gooey-title-info)); }
 .gooey-titleLoading { color: var(--gooey-title-loading, var(--_gooey-title-loading)); }
 
-.gooey-timestamp {
-  font-size: 11px;
+/* titleMeta ("v2.4"): sits 10px after the title, the same as the pill's side
+   padding (header gap 8px + the title's 4px right padding - 2px). It never
+   shrinks; a long title ellipsizes before it. It takes the toast's type
+   colour (the icon dot's), in a shade that holds up as 12px text; override
+   with --gooey-title-meta. */
+.gooey-titleMeta {
+  flex-shrink: 0;
+  margin-left: -2px;
+  padding: 0 0 2px 0;
+  font-size: 12px;
   font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--gooey-title-meta, var(--_gooey-meta));
+}
+.gooey-wrapper {
+  /* Light: success and warning dots are too light for small text, so the
+     deeper shades (the action fills) carry it. */
+  --_gooey-meta-default: var(--gooey-title-default, var(--_gooey-title-default));
+  --_gooey-meta-success: #16794A;
+  --_gooey-meta-error: var(--gooey-title-error, var(--_gooey-title-error));
+  --_gooey-meta-warning: #94600F;
+  --_gooey-meta-info: var(--gooey-title-info, var(--_gooey-title-info));
+  --_gooey-meta-loading: var(--gooey-title-loading, var(--_gooey-title-loading));
+}
+.gooey-wrapper[data-theme="dark"] {
+  --_gooey-meta-error: #F47067;
+  --_gooey-meta-success: var(--gooey-title-success, var(--_gooey-title-success));
+  --_gooey-meta-warning: var(--gooey-title-warning, var(--_gooey-title-warning));
+}
+.gooey-titleDefault { --_gooey-meta: var(--_gooey-meta-default); }
+.gooey-titleSuccess { --_gooey-meta: var(--_gooey-meta-success); }
+.gooey-titleError { --_gooey-meta: var(--_gooey-meta-error); }
+.gooey-titleWarning { --_gooey-meta: var(--_gooey-meta-warning); }
+.gooey-titleInfo { --_gooey-meta: var(--_gooey-meta-info); }
+.gooey-titleLoading { --_gooey-meta: var(--_gooey-meta-loading); }
+/* A preset's muted dot (offline) means the meta is muted too */
+.gooey-header:has(.gooey-presetDot-muted) { --_gooey-meta: var(--gooey-timestamp, var(--_gooey-timestamp)); }
+
+.gooey-timestamp {
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
   color: var(--gooey-timestamp, var(--_gooey-timestamp));
   white-space: nowrap;
   line-height: 1;
   padding-left: 6px;
 }
+/* When a card turns back into a pill, the time joins the title row before the
+   pill has widened to fit it. Fade it in once the pill has caught up, so it
+   never shows floating outside. */
+.gooey-header > .gooey-timestamp {
+  animation: gooey-ts-in 0.25s ease 0.3s both;
+}
+@keyframes gooey-ts-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .gooey-header > .gooey-timestamp { animation: none; }
+}
 
 .gooey-description {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--gooey-description, var(--_gooey-description));
-  line-height: 1.55;
+  line-height: 1.5;
   margin-top: 16px;
   overflow: hidden;
 }
 
 .gooey-actionWrapper {
-  margin-top: 12px;
+  margin-top: 14px;
   overflow: hidden;
+}
+
+/* Even breathing room in the body: content already has 10px side padding
+   (shared with the compact pill, so the header never shifts on expand);
+   the body parts add 6px more for 16px on every side. */
+.gooey-contentExpanded > .gooey-description,
+.gooey-contentExpanded > .gooey-actionWrapper,
+.gooey-contentExpanded > .gooey-progressWrapper,
+.gooey-contentExpanded > .gooey-timestamp {
+  margin-left: 6px;
+  margin-right: 6px;
 }
 
 .gooey-actionButton {
@@ -264,9 +459,9 @@
   width: 100%;
   border: none;
   border-radius: 999px;
-  padding: 10px 20px;
-  font-size: 13px;
-  font-weight: 700;
+  padding: 11px 20px;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
   font-family: inherit;
   text-align: center;
@@ -323,16 +518,16 @@
    Progress countdown bar
    ============================================ */
 .gooey-progressWrapper {
-  margin-top: 10px;
+  margin-top: 14px;
   overflow: hidden;
-  border-radius: 2px;
-  height: 3px;
+  border-radius: 999px;
+  height: 6px;
   background: var(--gooey-progress-track, var(--_gooey-progress-track));
 }
 
 .gooey-progressBar {
   height: 100%;
-  border-radius: 2px;
+  border-radius: 999px;
   transform-origin: left center;
   animation: gooey-progress-shrink var(--gooey-progress-duration, 4000ms) linear forwards;
   animation-play-state: running;
@@ -347,19 +542,24 @@
   to { transform: scaleX(0); }
 }
 
-.gooey-progressDefault { background: var(--gooey-progress-default, var(--_gooey-progress-default)); }
-.gooey-progressSuccess { background: var(--gooey-progress-success, var(--_gooey-progress-success)); }
-.gooey-progressError { background: var(--gooey-progress-error, var(--_gooey-progress-error)); }
-.gooey-progressWarning { background: var(--gooey-progress-warning, var(--_gooey-progress-warning)); }
-.gooey-progressInfo { background: var(--gooey-progress-info, var(--_gooey-progress-info)); }
+/* Each bar fades from its color toward a lighter tint. */
+.gooey-progressBar {
+  background: linear-gradient(90deg, var(--_gooey-bar), color-mix(in srgb, var(--_gooey-bar) 60%, #ffffff));
+}
+.gooey-progressDefault { --_gooey-bar: var(--gooey-progress-default, var(--_gooey-progress-default)); }
+.gooey-progressSuccess { --_gooey-bar: var(--gooey-progress-success, var(--_gooey-progress-success)); }
+.gooey-progressError { --_gooey-bar: var(--gooey-progress-error, var(--_gooey-progress-error)); }
+.gooey-progressWarning { --_gooey-bar: var(--gooey-progress-warning, var(--_gooey-progress-warning)); }
+.gooey-progressInfo { --_gooey-bar: var(--gooey-progress-info, var(--_gooey-progress-info)); }
 
 /* ============================================
    Dark mode (colors come from the theme variables above)
    ============================================ */
 
 .gooey-wrapper[data-theme="dark"] .gooey-blobSvg {
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.3))
-          drop-shadow(0 1px 4px rgba(0, 0, 0, 0.2));
+  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.18))
+          drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45))
+          drop-shadow(0 6px 12px rgba(0, 0, 0, 0.24));
 }
 
 /* ---------------------------------------------------------------------------
@@ -404,17 +604,112 @@
   opacity: 1;
   pointer-events: auto;
 }
-.gooey-closeButton:focus,
+/* Invisible 28px hit area around the 20px button (WCAG 2.5.8 asks for 24px) */
+.gooey-closeButton::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+/* Touch screens have no hover, so keep the button reachable */
+@media (hover: none) {
+  .gooey-closeButton {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .gooey-closeButton:focus-visible {
   opacity: 1;
   pointer-events: auto;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.15);
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 .gooey-closeButton:hover {
   transform: scale(1.15);
 }
 .gooey-closeButton:active {
   transform: scale(0.95);
+}
+
+/* ============================================
+   Liquid progress (gooeyToast.update(id, { progress }) on a loading toast)
+   A tinted fill clipped to the blob rises left → right; the edge gets a soft
+   brighter "meniscus" so it reads as liquid, not a bar.
+   ============================================ */
+.gooey-wrapper {
+  --_gooey-liquid: var(--gooey-liquid, #1F9D55);
+  --_gooey-liquid-text: var(--gooey-liquid-text, #16794A);
+}
+.gooey-wrapper[data-theme="dark"] {
+  --_gooey-liquid: var(--gooey-liquid, #34C172);
+  --_gooey-liquid-text: var(--gooey-liquid-text, #6EE7A3);
+}
+.gooey-liquid {
+  fill: color-mix(in srgb, var(--_gooey-liquid) 16%, transparent);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), x 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.gooey-wrapper[data-theme="dark"] .gooey-liquid {
+  fill: color-mix(in srgb, var(--_gooey-liquid) 28%, transparent);
+}
+.gooey-liquidPercent {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-width: 4ch; /* "100%" fits, so the pill doesn't resize as the number grows */
+  margin-left: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--_gooey-liquid-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gooey-liquid { transition: none; }
+}
+
+/* ============================================
+   Elevated finish (opt-in: <GooeyToaster elevated />)
+   Matches the "02 Elevated" design: a soft white-to-cream sheen, a deeper
+   layered shadow, a beveled color dot and raised solid buttons. Default
+   toasts stay flat. Colors still come from the --gooey-* variables.
+   ============================================ */
+.gooey-sheenStopTop { stop-color: var(--_gooey-sheen-top); }
+.gooey-sheenStopBottom { stop-color: var(--_gooey-sheen-bottom); }
+.gooey-wrapper {
+  --_gooey-sheen-top: var(--gooey-fill, var(--_gooey-fill));
+  --_gooey-sheen-bottom: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 75%, #E8E4D8);
+}
+.gooey-wrapper[data-theme="dark"] {
+  --_gooey-sheen-top: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 92%, #ffffff);
+  --_gooey-sheen-bottom: var(--gooey-fill, var(--_gooey-fill));
+}
+[data-gooey-elevated] .gooey-blobPath { fill: var(--_gooey-sheen-fill); }
+[data-gooey-elevated] .gooey-blobSvg {
+  filter: drop-shadow(0 0 0.6px rgba(23, 21, 15, 0.28))
+          drop-shadow(0 1px 2px rgba(23, 21, 15, 0.06))
+          drop-shadow(0 12px 20px rgba(23, 21, 15, 0.16));
+}
+[data-gooey-elevated] .gooey-wrapper[data-theme="dark"] .gooey-blobSvg {
+  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.2))
+          drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5))
+          drop-shadow(0 6px 14px rgba(0, 0, 0, 0.3));
+}
+
+/* Beveled dot: a light rim on top, a soft shade on the bottom (drawn in the icons) */
+.gooey-iconBevel { opacity: 0; }
+[data-gooey-elevated] .gooey-iconBevel { opacity: 1; }
+
+/* Raised buttons: the same bevel as the color dots (drawn in the icons): a
+   solid fill with a light rim on top and a soft shade on the bottom. */
+[data-gooey-elevated] .gooey-actionButton {
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.35),
+              inset 0 -1.5px 0 rgba(0, 0, 0, 0.12);
+}
+[data-gooey-elevated] .gooey-actionButton:active {
+  box-shadow: inset 0 1.5px 0 rgba(0, 0, 0, 0.12),
+              inset 0 -1px 0 rgba(255, 255, 255, 0.2);
+}
+[data-gooey-elevated] .gooey-closeButton {
+  background-image: linear-gradient(180deg, var(--_gooey-sheen-top), var(--_gooey-sheen-bottom));
 }
 
 /* ============================================
@@ -444,4 +739,416 @@
     border: 1px solid CanvasText;
     box-shadow: none;
   }
+}
+
+/* ============================================
+   Notification presets (gooeyToast.message / call / share / connection /
+   appUpdate / permission / payment / achievement / steps)
+   Bodies render as the toast description. Same public/private var pattern:
+   --gooey-preset-{ink,ink-fg,line,chip-bg,chip-line,track,success,info,error,gold}
+   ============================================ */
+.gooey-wrapper {
+  --_gooey-preset-ink: #17150F;
+  --_gooey-preset-ink-fg: #ffffff;
+  --_gooey-preset-line: rgba(23, 21, 15, 0.28);
+  --_gooey-preset-chip-bg: rgba(23, 21, 15, 0.035);
+  --_gooey-preset-chip-line: rgba(23, 21, 15, 0.14);
+  --_gooey-preset-track: rgba(23, 21, 15, 0.08);
+  --_gooey-preset-success: #16794A;
+  --_gooey-preset-info: #2563EB;
+  --_gooey-preset-error: #D9342B;
+  --_gooey-preset-gold: #94600F;
+}
+.gooey-wrapper[data-theme="dark"] {
+  --_gooey-preset-ink: #F5F3EE;
+  --_gooey-preset-ink-fg: #17150F;
+  --_gooey-preset-line: rgba(255, 255, 255, 0.28);
+  --_gooey-preset-chip-bg: rgba(255, 255, 255, 0.05);
+  --_gooey-preset-chip-line: rgba(255, 255, 255, 0.14);
+  --_gooey-preset-track: rgba(255, 255, 255, 0.1);
+  --_gooey-preset-success: #34C172;
+  --_gooey-preset-info: #5B8DEF;
+  --_gooey-preset-error: #F0554C;
+  --_gooey-preset-gold: #F5C21B;
+}
+
+.gooey-preset {
+  /* 304px card like the designs: 272 + 2 x 6 body margin + 2 x 10 content padding */
+  width: 272px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--gooey-description, var(--_gooey-description));
+}
+.gooey-presetText { margin: 0; min-width: 0; }
+.gooey-presetClamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.gooey-presetRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.gooey-presetRow-top { align-items: flex-start; }
+.gooey-presetRow-top > .gooey-presetMono { padding-top: 2px; }
+.gooey-presetRow-start { justify-content: flex-start; gap: 12px; }
+.gooey-presetMono {
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.gooey-presetSmall { font-size: 11px; line-height: 14px; }
+.gooey-presetMuted { color: var(--gooey-timestamp, var(--_gooey-timestamp)); }
+.gooey-presetSuccess { color: var(--gooey-preset-success, var(--_gooey-preset-success)); }
+.gooey-presetInfo { color: var(--gooey-preset-info, var(--_gooey-preset-info)); }
+.gooey-presetGold { color: var(--gooey-preset-gold, var(--_gooey-preset-gold)); }
+.gooey-presetDetail { margin: 0; white-space: normal; }
+.gooey-srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Buttons: compact .gooey-actionButton (so they get the elevated bevel) */
+.gooey-presetButtons { display: flex; align-items: center; gap: 8px; }
+.gooey-actionButton.gooey-presetButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  height: 30px;
+  padding: 0 14px;
+  font-size: 13px;
+  line-height: 16px;
+  flex-shrink: 0;
+}
+.gooey-actionButton.gooey-presetButton:focus-visible {
+  outline-color: var(--gooey-preset-ink, var(--_gooey-preset-ink));
+}
+.gooey-presetButton-wide { flex: 1 1 0; }
+.gooey-presetButton-primary {
+  background: var(--gooey-preset-ink, var(--_gooey-preset-ink));
+  color: var(--gooey-preset-ink-fg, var(--_gooey-preset-ink-fg));
+}
+.gooey-presetButton-primary:hover {
+  background: color-mix(in srgb, var(--gooey-preset-ink, var(--_gooey-preset-ink)) 86%, var(--gooey-fill, var(--_gooey-fill)));
+}
+.gooey-presetButton-success {
+  background: var(--gooey-action-success-bg, var(--_gooey-action-success-bg));
+  color: var(--gooey-action-success-fg, var(--_gooey-action-success-fg));
+}
+.gooey-presetButton-success:hover { background: var(--gooey-action-success-bg-hover, var(--_gooey-action-success-bg-hover)); }
+.gooey-presetButton-ghost,
+.gooey-presetButton-danger,
+[data-gooey-elevated] .gooey-presetButton-ghost,
+[data-gooey-elevated] .gooey-presetButton-danger {
+  background: transparent;
+  box-shadow: inset 0 0 0 0.75px var(--gooey-preset-line, var(--_gooey-preset-line));
+}
+.gooey-presetButton-ghost { color: var(--gooey-description, var(--_gooey-description)); }
+.gooey-presetButton-danger { color: var(--gooey-preset-error, var(--_gooey-preset-error)); }
+.gooey-presetButton-ghost:hover,
+.gooey-presetButton-danger:hover { background: var(--gooey-action-default-bg, var(--_gooey-action-default-bg)); }
+
+.gooey-presetLink {
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--gooey-preset-info, var(--_gooey-preset-info));
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+  border-radius: 4px;
+}
+.gooey-presetLink:hover { text-decoration: underline; }
+.gooey-presetLink:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Header dots and avatars (passed as the toast icon) */
+.gooey-presetDot,
+.gooey-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #ffffff;
+  line-height: 1;
+}
+.gooey-presetDot-muted { background: var(--gooey-timestamp, var(--_gooey-timestamp)); }
+.gooey-presetDot-success { background: var(--gooey-title-success, var(--_gooey-title-success)); }
+.gooey-presetDot-info { background: var(--gooey-title-info, var(--_gooey-title-info)); }
+.gooey-presetDot-purple { background: var(--gooey-title-default, var(--_gooey-title-default)); }
+.gooey-presetDot-gold { background: #B7791F; }
+.gooey-presetDotGlyph { font-size: 12px; font-weight: 700; }
+.gooey-avatar {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  object-fit: cover;
+}
+[data-gooey-elevated] .gooey-presetDot,
+[data-gooey-elevated] span.gooey-avatar {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}
+.gooey-iconWrapper:has(.gooey-avatarStack) { width: auto; }
+.gooey-avatarStack { display: inline-flex; }
+.gooey-avatarStack .gooey-avatar { border: 1.5px solid var(--gooey-fill, var(--_gooey-fill)); }
+.gooey-avatarStack .gooey-avatar + .gooey-avatar { margin-left: -6px; }
+.gooey-avatarMore { background: #7C3AED; }
+
+/* Call */
+.gooey-presetLive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gooey-preset-success, var(--_gooey-preset-success));
+}
+.gooey-presetLiveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: gooey-live-pulse 1.6s ease-in-out infinite;
+}
+@keyframes gooey-live-pulse { 50% { opacity: 0.35; } }
+
+/* Share */
+.gooey-fileChip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: var(--gooey-preset-chip-bg, var(--_gooey-preset-chip-bg));
+  box-shadow: inset 0 0 0 0.75px var(--gooey-preset-chip-line, var(--_gooey-preset-chip-line));
+}
+.gooey-fileChip .gooey-actionButton.gooey-presetButton { height: 28px; padding: 0 12px; }
+.gooey-fileKind {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--gooey-preset-info, var(--_gooey-preset-info));
+  background: color-mix(in srgb, var(--gooey-preset-info, var(--_gooey-preset-info)) 14%, transparent);
+}
+.gooey-fileKind-pdf {
+  color: var(--gooey-preset-error, var(--_gooey-preset-error));
+  background: color-mix(in srgb, var(--gooey-preset-error, var(--_gooey-preset-error)) 14%, transparent);
+}
+.gooey-fileInfo { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.gooey-fileName {
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--gooey-title-text, var(--_gooey-title-text));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* App update */
+.gooey-presetList { list-style: none; margin: 0; padding: 0; }
+.gooey-presetList li { display: flex; align-items: center; gap: 10px; }
+.gooey-presetList li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--gooey-timestamp, var(--_gooey-timestamp));
+}
+
+/* Payment */
+.gooey-amount {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gooey-title-text, var(--_gooey-title-text));
+}
+.gooey-amount + .gooey-presetText { margin-top: -12px; }
+.gooey-receipt {
+  padding-top: 10px;
+  border-top: 0.75px dashed var(--gooey-preset-line, var(--_gooey-preset-line));
+}
+
+/* Achievement */
+.gooey-description:has(.gooey-preset-achievement) { overflow: visible; }
+/* Default palette; override with --gooey-confetti-1..5 (or the `confetti` option) */
+.gooey-wrapper {
+  --_gooey-confetti-1: #D69E2E;
+  --_gooey-confetti-2: #1F9D55;
+  --_gooey-confetti-3: #7C3AED;
+  --_gooey-confetti-4: #2563EB;
+  --_gooey-confetti-5: #F3CF7A;
+}
+/* Confetti: shoots up from behind the card's top edge in the shoulder beside
+   the title tab, then rains down in front of the card. The JS places
+   .gooey-confetti on the shoulder line and sets --dir (1, or -1 mirrored for a
+   tab on the right). Every piece has two copies on the same flight:
+   - back: inside a box that ends at the shoulder line with overflow hidden, so
+     it appears from behind the edge; it hides at the peak.
+   - front: unclipped, shows from the peak on and falls over the card.
+   It starts as the card finishes opening and plays once. Absolutely
+   positioned, transform/opacity only: no effect on layout or measurement.
+   The description clips overflow; the achievement body lets it out. */
+.gooey-confetti {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.gooey-confettiBack {
+  position: absolute;
+  left: calc(-1 * var(--_back-l, 180px));
+  top: -160px;
+  width: var(--_back-w, 360px);
+  height: 160px;
+  overflow: hidden;
+}
+.gooey-confettiOrigin { position: absolute; left: var(--_back-l, 180px); top: 160px; }
+.gooey-confettiFront { position: absolute; left: 0; top: 0; }
+.gooey-confettiPiece {
+  position: absolute;
+  left: -2.5px;
+  top: -2.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  color: var(--c, var(--_gooey-confetti-1));
+  background: currentColor;
+  opacity: 0;
+  /* ~240ms after the body mounts is when the open morph lands */
+  --_delay: calc(240ms + var(--d, 0ms));
+}
+.gooey-confetti-back { animation: gooey-confetti-fly 900ms linear var(--_delay) both, gooey-confetti-back 900ms linear var(--_delay) both; }
+.gooey-confetti-front { animation: gooey-confetti-fly 900ms linear var(--_delay) both, gooey-confetti-front 900ms linear var(--_delay) both; }
+.gooey-confetti-bar { width: 8px; height: 3px; top: -1.5px; border-radius: 1.5px; }
+.gooey-confetti-squiggle { width: 10px; height: 6px; top: -3px; left: -5px; border-radius: 0; background: none; line-height: 0; }
+@keyframes gooey-confetti-fly {
+  /* from just below the shoulder line (hidden behind the card): fast up, easing into the peak */
+  0% { transform: translate(0, 8px) rotate(0deg) scale(0.5); animation-timing-function: cubic-bezier(0.15, 0.75, 0.35, 1); }
+  45% {
+    transform: translate(calc(var(--jx) * var(--dir, 1)), var(--jy)) rotate(calc(var(--r) * 0.4)) scale(1);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.6);
+  }
+  /* gravity: drift on, fall faster, spin */
+  100% { transform: translate(calc(var(--jx) * var(--dir, 1) * 1.25), calc(var(--jy) + var(--fall))) rotate(var(--r)) scale(0.85); }
+}
+/* the swap happens at the peak, where both copies sit in the same spot */
+@keyframes gooey-confetti-back {
+  0%, 44.9% { opacity: 1; }
+  45%, 100% { opacity: 0; }
+}
+@keyframes gooey-confetti-front {
+  0%, 44.9% { opacity: 0; }
+  45%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.gooey-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #F3CF7A, #B7791F);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 800;
+}
+.gooey-days { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.gooey-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--gooey-preset-track, var(--_gooey-preset-track));
+  color: var(--gooey-timestamp, var(--_gooey-timestamp));
+}
+.gooey-day-done { background: #B7791F; color: #ffffff; }
+.gooey-day-today { border: 2px solid #F3CF7A; }
+
+/* Steps */
+.gooey-stepsTrack {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--gooey-preset-track, var(--_gooey-preset-track));
+}
+.gooey-stepsFill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gooey-progress-success, var(--_gooey-progress-success));
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gooey-steps { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+.gooey-step { display: flex; align-items: center; gap: 10px; height: 20px; }
+.gooey-stepMark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.2px solid var(--gooey-preset-line, var(--_gooey-preset-line));
+}
+.gooey-stepLabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gooey-step-done .gooey-stepMark { border: 0; background: var(--gooey-title-success, var(--_gooey-title-success)); }
+.gooey-step-done .gooey-stepLabel { text-decoration: line-through; color: var(--gooey-timestamp, var(--_gooey-timestamp)); }
+.gooey-step-current .gooey-stepMark { border: 2px solid var(--gooey-preset-info, var(--_gooey-preset-info)); }
+.gooey-step-current .gooey-stepLabel { font-weight: 600; color: var(--gooey-title-text, var(--_gooey-title-text)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gooey-presetLiveDot { animation: none; }
+  .gooey-stepsFill { transition: none; }
+  .gooey-confetti { display: none; }
+}
+@media (forced-colors: active) {
+  .gooey-actionButton.gooey-presetButton {
+    background: ButtonFace;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+  .gooey-stepsFill { background: Highlight; }
 }

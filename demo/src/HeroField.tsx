@@ -413,6 +413,8 @@ interface OrbData {
   drift: number
   still?: boolean
   fired?: boolean
+  /** Shown in the site's own theme, against the flipped majority (about 1 in 4). */
+  odd?: boolean
 }
 
 function Orb({ o, shared, onDone }: { o: OrbData; shared: Shared; onDone: (o: OrbData) => void }) {
@@ -508,7 +510,7 @@ function Orb({ o, shared, onDone }: { o: OrbData; shared: Shared; onDone: (o: Or
       className="hero-orb"
       data-side={spot.side}
       data-vert={spot.vert}
-      data-invert={INVERT_TOASTS !== !!o.scenario.invert || undefined}
+      data-invert={INVERT_TOASTS !== (!!o.scenario.invert !== !!o.odd) || undefined}
       // Scaled about its anchor, so the box sample() checked is the one drawn.
       style={{ left, top, scale: spot.scale, transformOrigin: `${spot.side === 'left' ? 0 : spot.side === 'right' ? '100%' : '50%'} ${spot.vert === 'top' ? 0 : '100%'}`, '--rot': `${o.rot}deg`, '--drift': `${o.drift}s` } as CSSProperties}
       onMouseEnter={() => (hover.current = true)}
@@ -618,7 +620,7 @@ export function HeroField({ children }: { children: ReactNode }) {
         }
       }
       if (!spot || !s) return false
-      const o: OrbData = { id: ++nextId.current, scenario: s, spot, rot: rand(-3, 3), drift: rand(6, 10), still, fired: s.name === 'fired' }
+      const o: OrbData = { id: ++nextId.current, scenario: s, spot, odd: Math.random() < 0.25, rot: rand(-3, 3), drift: rand(6, 10), still, fired: s.name === 'fired' }
       live.current = [...live.current, o]
       setOrbs((list) => [...list, o])
       return true
@@ -703,9 +705,15 @@ export function HeroField({ children }: { children: ReactNode }) {
     const el = ref.current
     if (!el) return
     const flip = () => {
-      const want = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
-      el.querySelectorAll('.hero-orb[data-invert] .gooey-wrapper').forEach((w) => {
-        if (w.getAttribute('data-theme') !== want) w.setAttribute('data-theme', want)
+      // Every orb gets an explicit theme: inverted ones the opposite of the
+      // site, the rest the site's own (the page toaster's theme doesn't apply).
+      const site = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+      const flipped = site === 'dark' ? 'light' : 'dark'
+      el.querySelectorAll('.hero-orb').forEach((orb) => {
+        const want = orb.hasAttribute('data-invert') ? flipped : site
+        orb.querySelectorAll('.gooey-wrapper').forEach((w) => {
+          if (w.getAttribute('data-theme') !== want) w.setAttribute('data-theme', want)
+        })
       })
     }
     flip()

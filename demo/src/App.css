@@ -221,6 +221,18 @@ button {
   border-bottom: 1px solid transparent;
 }
 
+.site-nav {
+  transition: background-color 0.25s ease, backdrop-filter 0.25s ease;
+}
+
+/* Home, scrolled to the very top: no background or backdrop, so hero toasts
+   drifting up under the nav aren't cut off by a frosted band. */
+.site-nav[data-top] {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 .site-nav--ruled {
   border-bottom-color: var(--line);
 }
@@ -546,17 +558,21 @@ body {
 }
 
 /* Rotating word (Headline.tsx): every word sits in the same inline-grid
-   cell, so the slot keeps the widest word's width and the sentence never
-   shifts. Only this slot goes through the goo filter, and only mid-swap. */
+   cell; the slot is as wide as the current word and glides to the next
+   one. Only this slot goes through the goo filter, and only mid-swap.
+   The filter starts and ends as identity (SMIL), so nothing steps. */
 .headline-slot {
   display: inline-grid;
   justify-items: start;
   text-align: left;
+  /* Width is set to the current word (Headline.tsx) and glides between words. */
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .headline-word {
   grid-area: 1 / 1;
   visibility: hidden;
+  white-space: nowrap;
 }
 
 .headline-word[data-state] {
@@ -584,6 +600,10 @@ body {
 
 @keyframes word-settle {
   from { opacity: 0; translate: 0 -0.12em; filter: blur(2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headline-slot { transition: none; }
 }
 .hero-lede {
   max-width: 620px;
@@ -1788,12 +1808,35 @@ body {
   color: var(--ink);
 }
 
+/* The preview sticks while the controls scroll, and is never taller than
+   the viewport, so a toast in any corner of the mini page is on screen. */
 .preview-col {
+  position: sticky;
+  top: calc(var(--header-h) + 16px);
+  align-self: flex-start;
   display: flex;
   flex: 1 1 0%;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+}
+
+.preview-col .preview {
+  flex: none;
+  height: min(520px, calc(100svh - var(--header-h) - 96px));
+  min-height: 340px;
+}
+
+.mini-hint[data-page] {
+  opacity: 1;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 900px) {
+  .preview-col {
+    position: static;
+    align-self: stretch;
+  }
 }
 
 .fire-btn {

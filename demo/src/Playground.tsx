@@ -231,6 +231,29 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
     return () => clearTimeout(t)
   }, [b, initialB])
 
+  // Clicking an example brings the whole preview window on screen first, so
+  // the toast is never fired into a part of the box that's scrolled away.
+  const previewRef = useRef<HTMLDivElement>(null)
+  const showPreview = () => {
+    const el = previewRef.current
+    if (!el || toastTarget !== 'preview') return
+    const r = el.getBoundingClientRect()
+    const navH = document.querySelector('.site-nav')?.getBoundingClientRect().height ?? 0
+    if (r.top >= navH && r.bottom <= window.innerHeight) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
+  }
+
+  // Dev guard: exactly one Sonner toaster on the page (HMR can leave strays).
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const t = setTimeout(() => {
+      const n = document.querySelectorAll('section[aria-label^="Notifications"]').length
+      if (n !== 1) console.error(`[playground] expected exactly 1 toaster, found ${n}`)
+    }, 500)
+    return () => clearTimeout(t)
+  }, [toastTarget])
+
   const loadAndFire = (patch: Partial<Builder>) => {
     const next = { ...b, ...patch }
     firedBuilders.add(next) // fired right here; the debounce above skips it
@@ -309,7 +332,7 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
 
       <div className="chips" role="group" aria-label="Examples">
         {examples.map((ex) => (
-          <button key={ex.label} type="button" className="chip" data-active={example === ex.label} onClick={() => { setExample(ex.label); ex.run() }}>
+          <button key={ex.label} type="button" className="chip" data-active={example === ex.label} onClick={() => { setExample(ex.label); showPreview(); ex.run() }}>
             {ex.dot && <span className="chip-dot" />}
             {ex.label}
           </button>
@@ -493,7 +516,7 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
               "In preview" play on this page exactly as on the real one (the page
               area is the containing block for the toaster's fixed list). The
               Code button turns the same box into the snippet with a goo reveal. */}
-          <div className="preview" data-view={view}>
+          <div ref={previewRef} className="preview" data-view={view}>
             <div className="mini-chrome">
               <span className="mini-dots" aria-hidden="true"><i /><i /><i /></span>
               <span className="mini-url" aria-hidden="true">your-app.com</span>
@@ -516,9 +539,11 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
               </div>
             </div>
             <div ref={pageRef} className="mini-page">
-              <p className="mini-hint">Pick an example or press Fire toast</p>
+              <p className="mini-hint" data-page={toastTarget === 'page' || undefined}>
+                {toastTarget === 'page' ? 'Playing on page: toasts show in the page corner' : 'Pick an example or press Fire toast'}
+              </p>
               {/* App drops the page toaster while this one plays, so there is only one. */}
-              {toastTarget === 'preview' && <GooeyToaster {...toasterProps(b, siteTheme)} />}
+              {toastTarget === 'preview' && <GooeyToaster key="preview-toaster" {...toasterProps(b, siteTheme)} />}
             </div>
             <div id="pg-code" ref={codeRef} className="mini-code" data-open={codeLayer || undefined} aria-hidden={view !== 'code'}>
               <CodeBlock code={code} copy={false} className="code--builder" />

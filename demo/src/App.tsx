@@ -19,6 +19,14 @@ function App() {
   const [toastTarget, setToastTarget] = useToastTarget()
   const { b, set, setB } = useBuilder()
   const [menuOpen, setMenuOpen] = useState(false)
+  // At the very top the nav is see-through (no backdrop), so hero toasts that
+  // drift up into its area read naturally; it gets its background once scrolled.
+  const [atTop, setAtTop] = useState(() => window.scrollY < 4)
+  useEffect(() => {
+    const on = () => setAtTop(window.scrollY < 4)
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
   const toggleRef = useRef<HTMLButtonElement>(null)
   const pendingScroll = useRef<string | null>(null)
 
@@ -82,7 +90,7 @@ function App() {
       {!(page === 'home' && toastTarget === 'preview') && <GooeyToaster {...toasterProps(b, siteTheme)} />}
       <a className="skip-link" href="#main">Skip to content</a>
 
-      <header className={`site-nav${page !== 'home' ? ' site-nav--ruled' : ''}`}>
+      <header className={`site-nav${page !== 'home' ? ' site-nav--ruled' : ''}`} data-top={(atTop && page === 'home') || undefined}>
         <div className="container nav-inner">
           <a className="brand" {...link('home')} aria-label="gooey-toast home">
             <img className="brand-mark" src="/mascot-256.png" alt="" width={28} height={28} />

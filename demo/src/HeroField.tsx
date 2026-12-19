@@ -314,7 +314,7 @@ function sample(kind: Kind, field: { w: number; h: number }, copy: Box, taken: B
   for (let i = 0; i < 80; i++) {
     const s = spotAt(rand(12, field.w - 12), rand(0, field.h), kind, field, copy, scale)
     if (s.side === 'center' && kind !== 'pill') continue
-    if (s.box.l < 12 || s.box.r > field.w - 12 || s.box.t < 4 || s.box.b > field.h - 4) continue
+    if (s.box.l < 12 || s.box.r > field.w - 12 || s.box.t < 40 || s.box.b > field.h - 4) continue
     if (hit(s.box, copy, 28)) continue
     if (taken.some((b) => hit(s.box, b, 18))) continue
     return s
@@ -415,12 +415,9 @@ function Orb({ o, shared, onDone }: { o: OrbData; shared: Shared; onDone: (o: Or
     const sync = () => {
       const slots = [...el.querySelectorAll<HTMLElement>('.hero-slot')]
       const front = slots.find((s) => s.dataset.depth === '0')
-      let w = 0
-      try {
-        w = front?.querySelector<SVGGraphicsElement>('.gooey-blobPath')?.getBBox().width ?? 0
-      } catch {
-        // ponytail: jsdom has no getBBox
-      }
+      // The front toast's pill (header) width, as GooeyToaster uses: back
+      // layers stay heading-sized when the front one opens into a card.
+      const w = Number(front?.querySelector<HTMLElement>('.gooey-wrapper')?.dataset.pillW) || 0
       for (const s of slots) {
         const v = s !== front && w ? `${Math.round(w)}px` : ''
         if (s.style.getPropertyValue('--gooey-deck-w') !== v) {
@@ -532,7 +529,7 @@ export function HeroField({ children }: { children: ReactNode }) {
       let spot: Spot | null = null
       if (at) {
         s = s ?? firedScenario()
-        spot = spotAt(at.x, at.y, s.kind, g.field, g.copy, scale)
+        spot = spotAt(at.x, Math.max(at.y, 40), s.kind, g.field, g.copy, scale) // keep shadows clear of the nav
       } else {
         const taken = live.current.map((o) => o.spot.box)
         for (let i = 0; i < 3 && !spot; i++) {

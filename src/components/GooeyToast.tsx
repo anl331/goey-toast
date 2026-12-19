@@ -675,12 +675,9 @@ export const GooeyToast: FC<GooeyToastProps> = ({
       return
     }
 
-    // During morph animation — just update target dims, morph callback reads them
-    if (morphTRef.current > 0 && morphTRef.current < 1) {
-      aDims.current = target
-      flush()
-      return
-    }
+    // During morph animation — the morph reads the new target from dimsRef each
+    // frame; writing it here too made the blob jump between the two (jitter).
+    if (morphTRef.current > 0 && morphTRef.current < 1) return
 
     // Expanded and settled (morph done) — update immediately
     if (showBody) {

@@ -403,6 +403,11 @@ button {
   border-color: var(--line-2);
 }
 
+.star-btn--icon {
+  padding: 9px; /* 16px icon + 1px border: square, as tall as the GitHub button */
+  margin-left: -24px; /* sits 8px from GitHub, not the 32px link gap */
+}
+
 .star-btn:hover {
   background: var(--well);
 }

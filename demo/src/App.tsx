@@ -7,7 +7,7 @@ import './App.css'
 import { Home } from './Home'
 import { Docs } from './Docs'
 import { Changelog } from './Changelog'
-import { GithubIcon, MenuIcon, CloseIcon, SunIcon, MoonIcon } from './icons'
+import { GithubIcon, NpmIcon, MenuIcon, CloseIcon, SunIcon, MoonIcon } from './icons'
 import { usePage, useSiteTheme, useToastTarget, VERSION, GITHUB_URL, NPM_URL, COFFEE_URL } from './site'
 import type { Page } from './site'
 import { useBuilder, toasterProps } from './builder'
@@ -105,6 +105,9 @@ function App() {
             <a className="star-btn" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
               <GithubIcon /> Star on GitHub
             </a>
+            <a className="star-btn star-btn--icon" href={NPM_URL} target="_blank" rel="noopener noreferrer" aria-label="gooey-toast on npm">
+              <NpmIcon />
+            </a>
           </nav>
 
           <div className="nav-end">
@@ -132,6 +135,7 @@ function App() {
             <a {...link('docs')}>Docs</a>
             <a {...link('changelog')}>Changelog</a>
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer"><GithubIcon /> Star on GitHub</a>
+            <a href={NPM_URL} target="_blank" rel="noopener noreferrer"><NpmIcon /> npm</a>
           </nav>
         )}
       </header>

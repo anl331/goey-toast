@@ -583,6 +583,8 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     const cs = getComputedStyle(contentRef.current)
     const paddingX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)
     const pw = headerRef.current.offsetWidth + paddingX
+    // Lets the expanded card's min-width keep a shoulder past the pill (CSS).
+    contentRef.current.style.setProperty('--gooey-pill-w', `${Math.round(pw)}px`)
     const bw = contentRef.current.offsetWidth
     const th = contentRef.current.offsetHeight
 

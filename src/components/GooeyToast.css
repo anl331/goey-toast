@@ -297,8 +297,11 @@
 
 .gooey-contentExpanded {
   padding: 7px 10px 16px 10px;
-  min-width: 300px;
-  max-width: 380px;
+  /* The card is always clearly wider than the pill (--gooey-pill-w is set by
+     the toast when it measures), so a long title still leaves a shoulder for
+     the goo neck to curve into. Capped to the screen. */
+  min-width: min(max(300px, calc(var(--gooey-pill-w, 0px) + 64px)), calc(100vw - 32px));
+  max-width: max(380px, calc(var(--gooey-pill-w, 0px) + 64px));
 }
 
 /* ============================================

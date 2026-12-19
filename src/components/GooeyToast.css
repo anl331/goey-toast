@@ -48,6 +48,15 @@
    brings everything back. */
 .gooey-wrapper { --_gooey-deck-tint: #17150F; }
 .gooey-wrapper[data-theme="dark"] { --_gooey-deck-tint: #ffffff; }
+/* "+N" after the front toast's title while the deck is collapsed (count set by GooeyToaster) */
+[data-sonner-toast][data-gooey-more][data-expanded="false"] .gooey-header::after {
+  content: var(--gooey-more-label);
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--gooey-timestamp, var(--_gooey-timestamp));
+}
 .gooey-blobPath { transition: fill 0.25s ease; }
 /* The deck always peeks upward, like a stack of cards behind the front one.
    Sonner already does this for bottom positions; for top positions it peeks

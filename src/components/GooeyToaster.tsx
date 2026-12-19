@@ -141,13 +141,40 @@ export function GooeyToaster({
       setContainerHovered(anyExpanded)
     }
 
+    // "+N" on the front toast of a collapsed deck: how many toasts sit behind it.
+    // ponytail: written as a data attribute on Sonner's <li>, CSS shows it; no React state.
+    const syncCount = (ol: HTMLElement) => {
+      const toasts = ol.querySelectorAll<HTMLElement>('[data-sonner-toast]:not([data-removed="true"])')
+      toasts.forEach((li) => {
+        const more = li.dataset.front === 'true' && toasts.length > 1 ? String(toasts.length - 1) : ''
+        if ((li.dataset.gooeyMore ?? '') !== more) {
+          if (more) {
+            li.dataset.gooeyMore = more
+            li.style.setProperty('--gooey-more-label', `"+${more}"`)
+          } else {
+            delete li.dataset.gooeyMore
+            li.style.removeProperty('--gooey-more-label')
+          }
+        }
+      })
+    }
+
     const attach = (ol: HTMLElement) => {
       if (ol === currentOl) return
       expandObs?.disconnect()
       currentOl = ol
-      expandObs = new MutationObserver(() => syncFromExpanded(ol))
-      expandObs.observe(ol, { attributes: true, attributeFilter: ['data-expanded'], subtree: true })
+      expandObs = new MutationObserver(() => {
+        syncFromExpanded(ol)
+        syncCount(ol)
+      })
+      expandObs.observe(ol, {
+        attributes: true,
+        attributeFilter: ['data-expanded', 'data-front', 'data-removed'],
+        subtree: true,
+        childList: true,
+      })
       syncFromExpanded(ol)
+      syncCount(ol)
     }
 
     const el = findOl()

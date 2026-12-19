@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, fireEvent, cleanup } from '@testing-library/react'
+import { render, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import { GooeyToaster } from '../components/GooeyToaster'
 import { _resetQueue, _getMostRecentActiveId } from '../gooey-toast'
 import { getContainerHovered } from '../context'
@@ -153,6 +153,24 @@ describe('GooeyToaster closeOnEscape', () => {
     expect(container.querySelector('[data-gooey-elevated]')).toBeNull()
     rerender(<GooeyToaster elevated />)
     expect(container.querySelector('[data-gooey-elevated]')).not.toBeNull()
+  })
+
+  it('labels the front toast of a collapsed stack with "+N" for the toasts behind it', async () => {
+    const { getByTestId } = render(<GooeyToaster />)
+    const ol = document.createElement('ol')
+    ol.setAttribute('data-sonner-toaster', '')
+    ol.innerHTML =
+      '<li data-sonner-toast data-front="true"></li><li data-sonner-toast data-front="false"></li><li data-sonner-toast data-front="false"></li>'
+    getByTestId('sonner-toaster').appendChild(ol)
+    const front = ol.firstElementChild as HTMLElement
+    await waitFor(() => expect(front.dataset.gooeyMore).toBe('2'))
+    expect(front.style.getPropertyValue('--gooey-more-label')).toBe('"+2"')
+    expect((ol.children[1] as HTMLElement).dataset.gooeyMore).toBeUndefined()
+
+    ol.children[2].setAttribute('data-removed', 'true')
+    await waitFor(() => expect(front.dataset.gooeyMore).toBe('1'))
+    ol.children[1].setAttribute('data-removed', 'true')
+    await waitFor(() => expect(front.dataset.gooeyMore).toBeUndefined())
   })
 
   it('does nothing when Escape is pressed with no active toasts', () => {

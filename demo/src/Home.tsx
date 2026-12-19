@@ -1,7 +1,7 @@
-import { HeroStage } from './HeroStage'
+import { HeroField } from './HeroField'
 import { Playground } from './Playground'
 import { ArrowRightIcon, CheckIcon, CopyIcon } from './icons'
-import { useCopy } from './site'
+import { useCopy, VERSION } from './site'
 import type { Page, SiteTheme, ToastTarget } from './site'
 import type { Builder } from './builder'
 
@@ -21,37 +21,45 @@ export function Home({ setPage, siteTheme, b, set, setB, toastTarget, setToastTa
   const install = useCopy()
   return (
     <main id="main">
-      <section className="hero container">
-        <div className="hero-copy">
-          <h1 className="hero-title">
-            Toasts that <span className="mint">melt</span> into place.
-          </h1>
-          <p className="hero-lede">
-            Morphing, gooey notifications for React. Pill to blob and back, promise and upload tracking, and every color a CSS variable.
-          </p>
-          <div className="hero-actions">
-            <button type="button" className="install" onClick={() => install.copy(INSTALL)} aria-label={`Copy install command: ${INSTALL}`}>
-              <span className="install-prompt">$</span>
-              <span className="install-cmd">{INSTALL}</span>
-              <span className="install-icon">{install.copied ? <CheckIcon size={16} /> : <CopyIcon />}</span>
-            </button>
-            <a
-              className="btn-outline"
-              href="#/docs"
-              onClick={(e) => {
-                e.preventDefault()
-                setPage('docs')
-              }}
-            >
-              Read the docs <ArrowRightIcon />
-            </a>
+      <HeroField>
+        {(fire) => (
+          <div className="hero-copy">
+            <span className="hero-pill">{VERSION} · Elevated by default · liquid uploads</span>
+            <h1 className="hero-title">
+              Toasts that <span className="mint">melt</span>
+              <br />
+              into place.
+            </h1>
+            <p className="hero-lede">
+              Morphing, gooey notifications for React. Pill to blob and back, promise and upload tracking, every color a CSS variable.
+            </p>
+            <div className="hero-actions">
+              <button type="button" className="install" onClick={() => install.copy(INSTALL)} aria-label={`Copy install command: ${INSTALL}`}>
+                <span className="install-prompt">$</span>
+                <span className="install-cmd">{INSTALL}</span>
+                <span className="install-icon">{install.copied ? <CheckIcon size={16} /> : <CopyIcon />}</span>
+              </button>
+              <button type="button" className="btn-outline" onClick={fire}>
+                Fire a toast <ArrowRightIcon />
+              </button>
+            </div>
+            <p className="hero-meta">
+              <span title={'(yes, one "o" — the extra goo is already inside)'}>React 18+ · motion ≥ 11.11.12 · ~16 kB gzip</span>
+              {' · '}
+              <a
+                href="#/docs"
+                onClick={(e) => {
+                  e.preventDefault()
+                  setPage('docs')
+                }}
+              >
+                Read the docs
+              </a>
+            </p>
+            <span className="sr-only" aria-live="polite">{install.copied ? 'Copied to clipboard' : ''}</span>
           </div>
-          <p className="hero-meta" title={'(yes, one "o" — the extra goo is already inside)'}>React 18+ · motion ≥ 11.11.12 · ~16 kB gzip</p>
-          <span className="sr-only" aria-live="polite">{install.copied ? 'Copied to clipboard' : ''}</span>
-        </div>
-
-        <HeroStage siteTheme={siteTheme} />
-      </section>
+        )}
+      </HeroField>
 
       <div className="container">
         <Playground b={b} set={set} setB={setB} siteTheme={siteTheme} toastTarget={toastTarget} setToastTarget={setToastTarget} />

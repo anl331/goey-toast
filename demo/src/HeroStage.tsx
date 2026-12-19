@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { SiteTheme } from './site'
 import { GooeyToast } from 'goey-toast/internal'
 
@@ -24,7 +24,8 @@ const BEATS: [number, number][] = [
   [1, 500], //   A: default pill drops in
   [2, 900], //   A: expands with a description
   [3, 3400], //  A: collapses back to a pill
-  [4, 1100], //  A steps back, B arrives loading
+  [3.7, 1100], // A steps back into the deck (its text fades out)
+  [4, 450], //   then B arrives loading, so the two never cross
   [4.1, 450], // B: the liquid starts to rise
   [4.2, 450],
   [4.3, 450],
@@ -32,7 +33,8 @@ const BEATS: [number, number][] = [
   [4.5, 400], // B: full
   [5, 550], //   B: turns into success and expands
   [6, 3400], //  B: collapses
-  [7, 1100], //  B steps back, C arrives as an error pill
+  [6.7, 1100], // B steps back, A one layer deeper
+  [7, 450], //   then C arrives as an error pill
   [8, 600], //   C: expands with description and action
   [9, 3800], //  C leaves
   [10, 450], //  B leaves
@@ -54,9 +56,17 @@ function usePrefersReducedMotion() {
   return reduced
 }
 
-function Slot({ depth, gone, children }: { depth: number; gone: boolean; children: ReactNode }) {
+// `more`: how many toasts sit behind the front one, shown as "+N" after its
+// title like the library's collapsed deck (same --gooey-more-label variable).
+function Slot({ depth, gone, more = 0, children }: { depth: number; gone: boolean; more?: number; children: ReactNode }) {
   return (
-    <div className="stage-slot" data-depth={depth} data-gone={gone || undefined}>
+    <div
+      className="stage-slot"
+      data-depth={depth}
+      data-gone={gone || undefined}
+      data-more={more > 0 && !gone ? more : undefined}
+      style={more > 0 && !gone ? ({ '--gooey-more-label': `"+${more}"` } as CSSProperties) : undefined}
+    >
       {children}
     </div>
   )
@@ -122,7 +132,7 @@ export function HeroStage({ siteTheme }: { siteTheme: SiteTheme }) {
     <div ref={ref} className="stage" data-gooey-elevated aria-hidden="true" inert>
       <div className="stage-stack" key={reduced ? 'still' : loop.cycle}>
         {s >= 1 && (
-          <Slot depth={s < 4 ? 0 : s < 7 ? 1 : 2} gone={s >= 11}>
+          <Slot depth={s < 3.7 ? 0 : s < 6.7 ? 1 : 2} gone={s >= 11}>
             <GooeyToast
               title="Ana mentioned you"
               type="default"
@@ -135,7 +145,7 @@ export function HeroStage({ siteTheme }: { siteTheme: SiteTheme }) {
           </Slot>
         )}
         {s >= 4 && (
-          <Slot depth={s < 7 ? 0 : 1} gone={s >= 10}>
+          <Slot depth={s < 6.7 ? 0 : 1} gone={s >= 10} more={s < 6.7 ? 1 : 0}>
             <GooeyToast
               title={s >= 5 ? '3 files uploaded' : 'Uploading 3 files'}
               type="success"
@@ -149,7 +159,7 @@ export function HeroStage({ siteTheme }: { siteTheme: SiteTheme }) {
           </Slot>
         )}
         {s >= 7 && (
-          <Slot depth={0} gone={s >= 9}>
+          <Slot depth={0} gone={s >= 9} more={s < 9 ? 2 : 0}>
             <GooeyToast
               title="Payment declined"
               type="error"

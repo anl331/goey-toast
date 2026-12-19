@@ -613,6 +613,17 @@ button {
 .stage-slot[data-depth='1'] { z-index: 2; transform: translateY(-10px) scale(0.94); }
 .stage-slot[data-depth='2'] { z-index: 1; transform: translateY(-19px) scale(0.88); }
 
+/* "+N" on the front stage toast: the library's collapsed-deck count rule,
+   keyed to the stage slot instead of Sonner's <li>. */
+.stage-slot[data-more] .gooey-header::after {
+  content: var(--gooey-more-label);
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--gooey-timestamp, var(--_gooey-timestamp));
+}
+
 .stage-slot[data-gone] {
   opacity: 0;
 }

@@ -634,7 +634,12 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     if (now - lastSquishTime.current < 300) return
     lastSquishTime.current = now
     blobSquishCtrl.current?.stop()
-    const el = wrapperRef.current
+    // On collapse only the goo blob jiggles; the title keeps its real size so
+    // it doesn't shrink and bounce back right before the toast leaves.
+    const blob = phase === 'collapse'
+      ? wrapperRef.current.querySelector<SVGSVGElement>('.gooey-blobSvg')
+      : null
+    const el: HTMLElement | SVGSVGElement = blob ?? wrapperRef.current
     // Collapse squish fires when the blob lands on the pill, so it uses the
     // same jello as the open (the spring timing still follows collapseDur).
     const springConfig = phase === 'collapse'
@@ -1067,12 +1072,11 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         },
       })
     } else if (headerSquished.current) {
-      // Spring back to normal — match morph transition type
+      // Grow back with the same spring and delay as the collapse shrink, so the
+      // title returns to full size in one motion with the close's whiplash.
       headerSquished.current = false
-      // Use easing when spring is disabled or during pre-dismiss
-      const isSpringCollapse = !preDismissRef.current && useSpring
-      const transition = isSpringCollapse
-        ? squishSpring(collapseDur, DEFAULT_COLLAPSE_DUR, bounceVal)
+      const transition = useSpring
+        ? { type: 'spring' as const, duration: collapseDur, bounce: bounceVal * 0.875, delay: 0.12 }
         : { duration: collapseDur * 0.5, ease: SMOOTH_EASE }
       headerSquishCtrl.current = animate(1, 0, {
         ...transition,

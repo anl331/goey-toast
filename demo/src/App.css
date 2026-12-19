@@ -2457,7 +2457,10 @@ body {
   color: var(--mint-deep);
   font-family: var(--font-mono);
   font-size: 13px;
-  overflow-wrap: anywhere;
+  /* Names break only between words (or after the commas in the long variable
+     names), never mid-word; the column is at least as wide as the longest one. */
+  overflow-wrap: break-word;
+  white-space: nowrap;
 }
 
 :root[data-theme='dark'] .doc-table td:first-child {

@@ -1257,7 +1257,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   const sheenId = `gooey-sheen-${useId().replace(/:/g, '')}`
 
   return (
-    <div ref={wrapperRef} className={`${styles.wrapper}${classNames?.wrapper ? ` ${classNames.wrapper}` : ''}`} style={wrapperStyle} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} data-center={isCenter || undefined} data-theme={theme}>
+    <div ref={wrapperRef} className={`${styles.wrapper}${classNames?.wrapper ? ` ${classNames.wrapper}` : ''}`} style={wrapperStyle} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} data-center={isCenter || undefined} data-theme={theme} data-pill-w={Math.round(pw) || undefined}>
       {/* SVG background — overflow visible, path controls shape */}
       <svg
         className={styles.blobSvg}

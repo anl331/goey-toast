@@ -156,7 +156,10 @@ export function GooeyToaster({
         }
       }
       const front = [...toasts].find((li) => li.dataset.front === 'true')
-      const frontW = front ? blobWidth(front) : 0
+      // Match the front toast's pill (header), not its expanded card, so the
+      // back layers stay heading-sized when the front one opens up.
+      const frontPill = Number(front?.querySelector<HTMLElement>('.gooey-wrapper')?.dataset.pillW)
+      const frontW = front ? frontPill || blobWidth(front) : 0
       toasts.forEach((li) => {
         const deckW = li !== front && frontW ? `${Math.round(frontW)}px` : ''
         if (li.style.getPropertyValue('--gooey-deck-w') !== deckW) {
@@ -198,7 +201,7 @@ export function GooeyToaster({
       })
       expandObs.observe(ol, {
         attributes: true,
-        attributeFilter: ['data-expanded', 'data-front', 'data-removed', 'd'],
+        attributeFilter: ['data-expanded', 'data-front', 'data-removed', 'd', 'data-pill-w'],
         subtree: true,
         childList: true,
       })

@@ -1,0 +1,77 @@
+import { HeroStage } from './HeroStage'
+import { Playground } from './Playground'
+import { ArrowRightIcon, CheckIcon, CopyIcon } from './icons'
+import { useCopy } from './site'
+import type { Page, SiteTheme } from './site'
+import type { Builder } from './builder'
+
+interface HomeProps {
+  setPage: (p: Page) => void
+  siteTheme: SiteTheme
+  b: Builder
+  set: <K extends keyof Builder>(key: K, value: Builder[K]) => void
+  setB: (fn: (prev: Builder) => Builder) => void
+}
+
+const INSTALL = 'npm i goey-toast'
+
+export function Home({ setPage, siteTheme, b, set, setB }: HomeProps) {
+  const install = useCopy()
+  return (
+    <main id="main">
+      <section className="hero container">
+        <div className="hero-copy">
+          <h1 className="hero-title">
+            Toasts that <span className="mint">melt</span> into place.
+          </h1>
+          <p className="hero-lede">
+            Morphing, gooey notifications for React. Pill to blob and back, promise and upload tracking, and every color a CSS variable.
+          </p>
+          <div className="hero-actions">
+            <button type="button" className="install" onClick={() => install.copy(INSTALL)} aria-label={`Copy install command: ${INSTALL}`}>
+              <span className="install-prompt">$</span>
+              <span className="install-cmd">{INSTALL}</span>
+              <span className="install-icon">{install.copied ? <CheckIcon size={16} /> : <CopyIcon />}</span>
+            </button>
+            <a
+              className="btn-outline"
+              href="#/docs"
+              onClick={(e) => {
+                e.preventDefault()
+                setPage('docs')
+              }}
+            >
+              Read the docs <ArrowRightIcon />
+            </a>
+          </div>
+          <p className="hero-meta" title={'(yes, one "o" — the extra goo is already inside)'}>React 18+ · motion ≥ 11.11.12 · ~16 kB gzip</p>
+          <span className="sr-only" aria-live="polite">{install.copied ? 'Copied to clipboard' : ''}</span>
+        </div>
+
+        <HeroStage siteTheme={siteTheme} />
+      </section>
+
+      <div className="container">
+        <Playground b={b} set={set} setB={setB} siteTheme={siteTheme} />
+
+        <section className="features" aria-label="Features">
+          <div className="feature">
+            <span className="eyebrow">01 · Goo</span>
+            <h3>Pill to blob and back</h3>
+            <p>A spring-driven morph with presets from subtle to bouncy, and a calm path for reduced motion.</p>
+          </div>
+          <div className="feature">
+            <span className="eyebrow">02 · Elevated</span>
+            <h3>Flat or elevated</h3>
+            <p>One prop turns on the sheen, beveled dots and raised buttons. Every color is a CSS variable.</p>
+          </div>
+          <div className="feature">
+            <span className="eyebrow">03 · Accessible</span>
+            <h3>Read once, reachable</h3>
+            <p>One live announcer, AA contrast in both themes, keyboard focus rings and touch-sized close buttons.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  )
+}

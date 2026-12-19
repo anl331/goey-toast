@@ -16,6 +16,17 @@
     <meta name="twitter:title" content="gooey-toast" />
     <meta name="twitter:description" content="Morphing toast notifications for React. Organic blob animations, promise tracking, and full customization." />
     <meta name="twitter:image" content="https://goey-toast.vercel.app/og-image.png" />
+    <script>
+      // Apply the saved (or system) site theme before first paint.
+      (function () {
+        try {
+          var t = localStorage.getItem('gooey-site-theme')
+          if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          document.documentElement.dataset.theme = t
+          document.documentElement.style.colorScheme = t
+        } catch (e) {}
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />

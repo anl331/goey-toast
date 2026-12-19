@@ -545,46 +545,46 @@ body {
   letter-spacing: -0.05em;
 }
 
-/* Rotating headline (Headline.tsx): every phrase sits in the same grid cell,
-   so the cell keeps the widest phrase's size and nothing jumps. */
-.headline {
+/* Rotating word (Headline.tsx): every word sits in the same inline-grid
+   cell, so the slot keeps the widest word's width and the sentence never
+   shifts. Only this slot goes through the goo filter, and only mid-swap. */
+.headline-slot {
   display: inline-grid;
-  justify-items: center;
+  justify-items: start;
+  text-align: left;
 }
 
-.headline-phrase {
+.headline-word {
   grid-area: 1 / 1;
   visibility: hidden;
-  white-space: nowrap;
 }
 
-.headline-phrase[data-state] {
+.headline-word[data-state] {
   visibility: visible;
 }
 
-/* During a swap the whole title goes through the goo filter (blur + alpha
-   threshold): the outgoing letters melt into blobs as the new ones ooze in. */
-.headline[data-morph] {
+.headline-slot[data-morph] {
   filter: url(#hero-goo);
 }
 
-.headline[data-morph] .headline-phrase[data-state='in'] {
-  animation: headline-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+/* The old word droops and drips away; the new one settles in from above. */
+.headline-slot[data-morph] .headline-word[data-state='out'] {
+  transform-origin: 50% 0;
+  animation: word-drip 0.32s linear both;
 }
 
-.headline[data-morph] .headline-phrase[data-state='out'] {
-  animation: headline-out 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+.headline-slot[data-morph] .headline-word[data-state='in'] {
+  animation: word-settle 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
 }
 
-@keyframes headline-in {
-  from { opacity: 0; filter: blur(8px); translate: 0 -6px; }
-  45% { opacity: 1; }
+@keyframes word-drip {
+  40% { opacity: 1; translate: 0 0.04em; scale: 1 1.1; }
+  to { opacity: 0; translate: 0 0.22em; scale: 0.96 1.35; filter: blur(2.5px); }
 }
 
-@keyframes headline-out {
-  to { opacity: 0; filter: blur(8px); translate: 0 8px; }
+@keyframes word-settle {
+  from { opacity: 0; translate: 0 -0.12em; filter: blur(2px); }
 }
-
 .hero-lede {
   max-width: 620px;
   color: var(--ink-soft);

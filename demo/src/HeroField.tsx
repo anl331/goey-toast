@@ -499,7 +499,7 @@ export function HeroField({ children }: { children: ReactNode }) {
   const measure = useCallback(() => {
     const hero = ref.current
     // The copy's visible content, not its 720px column.
-    const parts = hero ? [...hero.querySelectorAll('.hero-pill, .headline, .hero-lede, .hero-actions > *, .hero-meta > *')] : []
+    const parts = hero ? [...hero.querySelectorAll('.hero-pill, .hero-title > span[aria-hidden], .hero-lede, .hero-actions > *, .hero-meta > *')] : []
     if (!hero || !parts.length) return null
     const h = hero.getBoundingClientRect()
     const rs = parts.map((p) => p.getBoundingClientRect())

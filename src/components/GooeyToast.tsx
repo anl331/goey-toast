@@ -1053,46 +1053,48 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
   // Header elastic squish: spring down when expanding, spring back once on collapse/dismiss
   const headerSquished = useRef(false)
+  const headerV = useRef(0) // current header squish (0 = full size, 1 = squished)
   useEffect(() => {
     if (!headerRef.current || prefersReducedMotion) return
     headerSquishCtrl.current?.stop()
     const el = headerRef.current
+    const setV = (v: number) => {
+      headerV.current = v
+      el.style.transform = `scale(${1 - 0.05 * v}) translateY(${v}px)`
+    }
 
-    if (showBody && !dismissing && !actionSuccess) {
+    // Squished only while a body is actually shown: an update that removes the
+    // body (card back to a pill without closing) must grow the title back too.
+    if (showBody && canExpand && !dismissing && !actionSuccess) {
       // Skip header squish when spring is disabled
       if (!useSpring) return
       // Squish down with elastic spring — scaled to expand timing
       headerSquished.current = true
-      headerSquishCtrl.current = animate(0, 1, {
+      headerSquishCtrl.current = animate(headerV.current, 1, {
         ...squishSpring(expandDur, DEFAULT_EXPAND_DUR, bounceVal),
-        onUpdate: (v) => {
-          const scale = 1 - 0.05 * v
-          const pushY = v * 1
-          el.style.transform = `scale(${scale}) translateY(${pushY}px)`
-        },
+        onUpdate: setV,
       })
-    } else if (headerSquished.current) {
-      // Grow back with the same spring and delay as the collapse shrink, so the
-      // title returns to full size in one motion with the close's whiplash.
+    } else if (headerSquished.current || headerV.current !== 0) {
+      // Grow back with the same jello spring as the open, starting with the
+      // collapse shrink (0.12s, after the text fade), from wherever it is now.
+      // Checking headerV too means a grow-back cut short by a re-render (state
+      // changes mid-close) restarts instead of leaving the title stuck at 95%.
       headerSquished.current = false
       const transition = useSpring
-        ? { type: 'spring' as const, duration: collapseDur, bounce: bounceVal * 0.875, delay: 0.12 }
+        ? { ...squishSpring(expandDur, DEFAULT_EXPAND_DUR, bounceVal), delay: 0.12 }
         : { duration: collapseDur * 0.5, ease: SMOOTH_EASE }
-      headerSquishCtrl.current = animate(1, 0, {
+      headerSquishCtrl.current = animate(headerV.current, 0, {
         ...transition,
-        onUpdate: (v) => {
-          const scale = 1 - 0.05 * v
-          const pushY = v * 1
-          el.style.transform = `scale(${scale}) translateY(${pushY}px)`
-        },
+        onUpdate: setV,
         onComplete: () => {
+          headerV.current = 0
           el.style.transform = ''
         },
       })
     }
 
     return () => { headerSquishCtrl.current?.stop() }
-  }, [showBody, dismissing, actionSuccess, prefersReducedMotion, expandDur, collapseDur, useSpring])
+  }, [showBody, canExpand, dismissing, actionSuccess, prefersReducedMotion, expandDur, collapseDur, useSpring])
 
   // Keep Sonner's toast stacking in sync when it re-renders (e.g. hover expand/collapse).
   // Sonner overwrites --offset/--initial-height with stale values from its React state,

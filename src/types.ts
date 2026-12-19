@@ -104,6 +104,8 @@ export interface GooeyToastUpdateOptions {
   action?: GooeyToastAction
   icon?: ReactNode | null
   showTimestamp?: boolean
+  /** Task progress from 0 to 1. On a loading (promise) toast it fills the pill like liquid. */
+  progress?: number
 }
 
 export interface DismissFilter {
@@ -135,6 +137,6 @@ export interface GooeyToasterProps {
   sound?: GooeySoundOption
   /** Sound volume from 0 to 1 (default 0.4). */
   soundVolume?: number
-  /** "Sugar glass" finish: glossy sheen on the toast, beveled icon dot and raised buttons (default false). */
-  glass?: boolean
+  /** "Elevated" finish: soft top-to-bottom sheen, deeper shadow, beveled icon dot and raised buttons (default false). */
+  elevated?: boolean
 }

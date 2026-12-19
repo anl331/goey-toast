@@ -58,9 +58,10 @@ describe('Icon components', () => {
     expect(svg).toBeInTheDocument()
     expect(svg.getAttribute('width')).toBe('18')
     expect(svg.getAttribute('height')).toBe('18')
-    // Solid dot in the type color (currentColor) with a white glyph
+    // Yellow dot in the type color with a small ink triangle inside
     expect(svg.querySelector('circle')!.getAttribute('fill')).toBe('currentColor')
-    expect(svg.getAttribute('stroke')).toBe('#ffffff')
+    expect(svg.querySelector('.gooey-warningGlyph')!.getAttribute('fill')).toBe('#17150F')
+    expect(svg.getAttribute('stroke')).toBe('currentColor')
   })
 
   it('InfoIcon renders an SVG with correct size and stroke', () => {

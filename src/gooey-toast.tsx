@@ -270,6 +270,19 @@ function PromiseToastWrapper<T>({
   const [title, setTitle] = useState(data.loading)
   const [description, setDescription] = useState<ReactNode | undefined>(data.description?.loading)
   const [action, setAction] = useState<GooeyToastAction | undefined>(undefined)
+  const [progress, setProgress] = useState<number | undefined>(undefined)
+
+  // gooeyToast.update(id, { progress, title, description }) drives the loading state
+  useEffect(() => {
+    _toastUpdateListeners.set(toastId, (opts: GooeyToastUpdateOptions) => {
+      if (opts.progress !== undefined) setProgress(opts.progress)
+      if (opts.title !== undefined) setTitle(opts.title)
+      if (opts.description !== undefined) setDescription(opts.description)
+    })
+    return () => {
+      _toastUpdateListeners.delete(toastId)
+    }
+  }, [toastId])
 
   // Register callbacks so _onToastDismissed can invoke them on unmount
   useEffect(() => {
@@ -341,6 +354,7 @@ function PromiseToastWrapper<T>({
         type={phase === 'loading' ? 'info' : (phase as GooeyToastType)}
         action={action}
         phase={phase}
+        progress={progress}
         classNames={data.classNames}
         fillColor={data.fillColor}
         borderColor={data.borderColor}

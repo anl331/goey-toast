@@ -32,6 +32,8 @@ export interface GooeyToastProps {
   showProgress?: boolean
   showTimestamp?: boolean
   toastId?: string | number
+  /** 0–1; while loading, fills the blob like liquid and shows a percentage */
+  progress?: number
 }
 
 const phaseIconMap: Record<Exclude<GooeyToastPhase, 'loading'>, FC<{ size?: number; className?: string }>> = {
@@ -370,6 +372,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   showTimestamp: showTimestampProp,
   showProgress: showProgressProp,
   toastId,
+  progress,
 }) => {
   const theme = useSyncExternalStore(subscribeGooeyTheme, getGooeyTheme, getGooeyThemeServerSnapshot)
   const closeButtonSetting = getGooeyCloseButton()
@@ -421,6 +424,30 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   // DOM refs
   const wrapperRef = useRef<HTMLDivElement>(null)
   const pathRef = useRef<SVGPathElement>(null)
+  const liquidRef = useRef<SVGRectElement>(null)
+  const liquidRatio = isLoading && progress != null ? Math.max(0, Math.min(1, progress)) : null
+  const liquidRatioRef = useRef(liquidRatio)
+  liquidRatioRef.current = liquidRatio
+  // Size the liquid to the blob's current box; it is clipped to the blob path.
+  // The wrapper is mirrored for right positions, so fill from the far end there
+  // so it always rises left → right on screen.
+  const placeLiquid = useCallback(() => {
+    const rect = liquidRef.current
+    const path = pathRef.current
+    const ratio = liquidRatioRef.current
+    if (!rect || !path || ratio == null) return
+    let box: DOMRect
+    try { box = path.getBBox() } catch { return } // ponytail: jsdom has no getBBox
+    const w = box.width * ratio
+    rect.setAttribute('x', String(isRight && !isCenter ? box.x + box.width - w : box.x))
+    rect.setAttribute('y', String(box.y))
+    rect.setAttribute('width', String(w))
+    rect.setAttribute('height', String(box.height))
+  }, [isRight, isCenter])
+  // flush() is a stable callback, so it reads the latest placeLiquid through a ref
+  const placeLiquidRef = useRef(placeLiquid)
+  placeLiquidRef.current = placeLiquid
+  useEffect(placeLiquid, [placeLiquid, liquidRatio])
   const headerRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
 
@@ -472,6 +499,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     } else {
       pathRef.current?.setAttribute('d', morphPath(p, b, h, t))
     }
+    placeLiquidRef.current()
 
     if (t >= 1) {
       // Fully expanded: clear all constraints
@@ -569,7 +597,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     measure()
     const t = setTimeout(measure, 100)
     return () => clearTimeout(t)
-  }, [effectiveTitle, effectivePhase, isExpanded, showBody, effectiveDescription, effectiveAction, measure])
+  }, [effectiveTitle, effectivePhase, isExpanded, showBody, effectiveDescription, effectiveAction, liquidRatio != null, measure])
 
   useEffect(() => {
     if (!contentRef.current) return
@@ -1181,7 +1209,10 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   )
 
   const iconAndTitle = (
-    <>{iconEl}{titleEl}</>
+    <>
+      {iconEl}{titleEl}
+      {liquidRatio != null && <span className={styles.liquidPercent}>{Math.round(liquidRatio * 100)}%</span>}
+    </>
   )
 
   // Memoize base position style so a new object isn't created every render
@@ -1223,7 +1254,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   const handleMouseLeave = useCallback(() => { hoveredRef.current = false; setHovered(false) }, [])
 
   // useId gives ":r0:"-style ids; colons would break url(#id)
-  const glassId = `gooey-glass-${useId().replace(/:/g, '')}`
+  const sheenId = `gooey-sheen-${useId().replace(/:/g, '')}`
 
   return (
     <div ref={wrapperRef} className={`${styles.wrapper}${classNames?.wrapper ? ` ${classNames.wrapper}` : ''}`} style={wrapperStyle} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} data-center={isCenter || undefined} data-theme={theme}>
@@ -1232,18 +1263,27 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         className={styles.blobSvg}
         aria-hidden
       >
-        {/* Sheen for the opt-in glass finish; only used when CSS points fill at it */}
+        {/* Sheen for the opt-in elevated finish; only used when CSS points fill at it */}
         <defs>
-          <linearGradient id={glassId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" className={styles.glassStopTop} />
-            <stop offset="1" className={styles.glassStopBottom} />
+          <linearGradient id={sheenId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className={styles.sheenStopTop} />
+            <stop offset="1" className={styles.sheenStopBottom} />
           </linearGradient>
+          {liquidRatio != null && (
+            <clipPath id={`${sheenId}-clip`}>
+              <use href={`#${sheenId}-path`} />
+            </clipPath>
+          )}
         </defs>
         <path
           ref={pathRef}
+          id={`${sheenId}-path`}
           className={styles.blobPath}
-          style={{ '--_gooey-glass-fill': `url(#${glassId})` } as React.CSSProperties}
+          style={{ '--_gooey-sheen-fill': `url(#${sheenId})` } as React.CSSProperties}
         />
+        {liquidRatio != null && (
+          <rect ref={liquidRef} className={styles.liquid} clipPath={`url(#${sheenId}-clip)`} />
+        )}
       </svg>
 
       {/* Close button — shown on hover when enabled via GooeyToaster closeButton prop */}
@@ -1278,7 +1318,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         <div ref={headerRef} className={`${styles.header} ${titleColorMap[effectivePhase]}${classNames?.header ? ` ${classNames.header}` : ''}`}>
           {iconAndTitle}
           {/* No-body toasts: timestamp inline after the title (hidden after action success) */}
-          {!hasDescription && !hasAction && !actionSuccess && showTimestamp && <span className={styles.timestamp}>{timestampStr}</span>}
+          {!hasDescription && !hasAction && !actionSuccess && showTimestamp && liquidRatio == null && <span className={styles.timestamp}>{timestampStr}</span>}
         </div>
 
         <AnimatePresence>

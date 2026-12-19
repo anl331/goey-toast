@@ -26,6 +26,18 @@ describe('GooeyToast', () => {
     expect(screen.getByText('Loading...')).toBeInTheDocument()
   })
 
+  it('shows liquid fill and a percentage while loading with progress', () => {
+    const { container, rerender } = render(<GooeyToast title="Uploading" type="info" phase="loading" progress={0.42} />)
+    expect(screen.getByText('42%')).toBeInTheDocument()
+    expect(container.querySelector('rect.gooey-liquid')).not.toBeNull()
+    // Clamped, and gone once the toast is no longer loading
+    rerender(<GooeyToast title="Uploading" type="info" phase="loading" progress={1.7} />)
+    expect(screen.getByText('100%')).toBeInTheDocument()
+    rerender(<GooeyToast title="Done" type="success" phase="success" progress={1} />)
+    expect(screen.queryByText('100%')).toBeNull()
+    expect(container.querySelector('rect.gooey-liquid')).toBeNull()
+  })
+
   it('renders in compact pill shape during loading phase', () => {
     const { container } = render(
       <GooeyToast title="Loading..." type="success" phase="loading" />

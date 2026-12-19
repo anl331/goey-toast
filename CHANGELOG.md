@@ -10,14 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **BREAKING:** Replaced `framer-motion` peer dependency with [`motion`](https://motion.dev) (`>=11.11.12`, the first release that ships `motion/react`). Host apps must uninstall `framer-motion`, install `motion`, and use `motion/react` imports if they reference Motion directly. goey-toast internals now import from `motion/react`.
-- **New look ("sugar glass").** Titles are 14px ink text; the type color moves to a solid 20px icon dot with a white glyph. Retuned semantic palette (`#1F9D55` / `#D9342B` / `#B7791F` / `#2563EB`), warm licorice dark theme (`#17150F`), 14px descriptions, 12px tabular timestamps
+- **New look.** Titles are 14px ink text; the type color moves to a solid 20px icon dot with a white glyph. Retuned semantic palette (`#1F9D55` / `#D9342B` / `#B7791F` / `#2563EB`), warm licorice dark theme (`#17150F`), 14px descriptions, 12px tabular timestamps
 - **Visual change for theming:** `--gooey-title-{type}` now colors the icon dot; the title text uses the new `--gooey-title-text`. If you set `--gooey-title-default` as your text color, rename it to `--gooey-title-text`
 - Action buttons are solid fills with white text (each at least 4.5:1 contrast, light and dark) instead of tinted pills
 - Hairline edge and layered shadow as drop-shadow filters on the blob, so they follow the goo shape while it morphs
 - Progress bar: 4px, rounded, fades from the type color to a lighter tint
 - Even 16px padding inside the expanded body (it was 10px at the sides)
 - Collapsed stack is a "candy deck": toasts behind the front one show only their shape, tinted one step deeper per layer; hovering the stack brings their content back
-- New opt-in `glass` prop on `GooeyToaster`: "sugar glass" finish with a glossy sheen on the blob, a beveled icon dot and raised buttons. Off by default (flat)
+- New opt-in `elevated` prop on `GooeyToaster`: a soft white-to-cream sheen, deeper layered shadow, beveled icon dot and raised buttons. Off by default (flat)
+- Default toasts now have a color too: a violet dot with a solid white bell (`--gooey-title-default`)
+- Warning toasts use a brighter yellow dot with a small ink triangle and "!" inside, so the glyph keeps its contrast
+- Liquid upload progress: `gooeyToast.update(id, { progress })` (0–1) on a promise toast fills the pill with liquid and shows a percentage
 - The deck peeks upward at every position (top positions used to peek down), with small 6px layers at the top so it never jams against the screen edge
 - Exit: toasts dip slightly toward the screen, then leave; `gooeyToast.dismiss()` lets the cards leave one by one (70ms apart, newest first; instant with reduced motion)
 

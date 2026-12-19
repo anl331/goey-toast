@@ -20,7 +20,7 @@ export const ErrorIcon: FC<ErrorIconProps> = ({ size = 20, className }) => (
   >
     {/* Solid dot in the type's color, white glyph on top */}
     <circle cx="12" cy="12" r="12" fill="currentColor" stroke="none" />
-    <ellipse className="gooey-iconGloss" cx="12" cy="6.5" rx="7.5" ry="4" fill="#ffffff" stroke="none" />
+    <g className="gooey-iconBevel" stroke="none"><path d="M0.042 13A12 12 0 1 1 23.958 13A12 12 0 0 0 0.042 13Z" fill="#ffffff" fillOpacity={0.35} /><path d="M0.042 11A12 12 0 1 0 23.958 11A12 12 0 0 1 0.042 11Z" fill="#000000" fillOpacity={0.12} /></g>
     <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" />
   </svg>
 )

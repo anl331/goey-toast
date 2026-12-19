@@ -119,10 +119,10 @@
   --_gooey-fill: #ffffff;
   /* Title text is ink; the per-type colors below tint the icon dot. */
   --_gooey-title-text: #17150F;
-  --_gooey-title-default: #74706A;
+  --_gooey-title-default: #7C3AED;
   --_gooey-title-success: #1F9D55;
   --_gooey-title-error: #D9342B;
-  --_gooey-title-warning: #B7791F;
+  --_gooey-title-warning: #F2B705;
   --_gooey-title-info: #2563EB;
   --_gooey-title-loading: #74706A;
   --_gooey-timestamp: #74706A;
@@ -150,20 +150,20 @@
   --_gooey-action-info-bg-hover: #1D4FD8;
   --_gooey-action-info-bg-active: #1A44BD;
   --_gooey-progress-track: rgba(23, 21, 15, 0.06);
-  --_gooey-progress-default: #74706A;
+  --_gooey-progress-default: #7C3AED;
   --_gooey-progress-success: #1F9D55;
   --_gooey-progress-error: #D9342B;
-  --_gooey-progress-warning: #B7791F;
+  --_gooey-progress-warning: #E0A100;
   --_gooey-progress-info: #2563EB;
 }
 
 .gooey-wrapper[data-theme="dark"] {
   --_gooey-fill: #17150F;
   --_gooey-title-text: #F5F3EE;
-  --_gooey-title-default: #9A958B;
+  --_gooey-title-default: #8B5CF6;
   --_gooey-title-success: #34C172;
   --_gooey-title-error: #F0554C;
-  --_gooey-title-warning: #E0A43A;
+  --_gooey-title-warning: #F5C21B;
   --_gooey-title-info: #5B8DEF;
   --_gooey-title-loading: #9A958B;
   --_gooey-timestamp: #9A958B;
@@ -191,10 +191,10 @@
   --_gooey-action-info-bg-hover: #1D4FD8;
   --_gooey-action-info-bg-active: #1A44BD;
   --_gooey-progress-track: rgba(255, 255, 255, 0.1);
-  --_gooey-progress-default: #9A958B;
+  --_gooey-progress-default: #8B5CF6;
   --_gooey-progress-success: #34C172;
   --_gooey-progress-error: #F0554C;
-  --_gooey-progress-warning: #E0A43A;
+  --_gooey-progress-warning: #F5C21B;
   --_gooey-progress-info: #5B8DEF;
 }
 
@@ -508,47 +508,81 @@
 }
 
 /* ============================================
-   Sugar glass finish (opt-in: <GooeyToaster glass />)
-   Default toasts are flat; glass adds a vertical sheen on the blob, a
-   beveled icon dot and raised, glossy buttons. Colors still come from the
-   --gooey-* variables, so theming works the same.
+   Liquid progress (gooeyToast.update(id, { progress }) on a loading toast)
+   A tinted fill clipped to the blob rises left → right; the edge gets a soft
+   brighter "meniscus" so it reads as liquid, not a bar.
    ============================================ */
-.gooey-glassStopTop { stop-color: var(--_gooey-glass-top); }
-.gooey-glassStopBottom { stop-color: var(--_gooey-glass-bottom); }
 .gooey-wrapper {
-  --_gooey-glass-top: var(--gooey-fill, var(--_gooey-fill));
-  --_gooey-glass-bottom: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 95%, #17150F);
+  --_gooey-liquid: var(--gooey-liquid, #1F9D55);
+  --_gooey-liquid-text: var(--gooey-liquid-text, #16794A);
 }
 .gooey-wrapper[data-theme="dark"] {
-  --_gooey-glass-top: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 88%, #ffffff);
-  --_gooey-glass-bottom: var(--gooey-fill, var(--_gooey-fill));
+  --_gooey-liquid: var(--gooey-liquid, #34C172);
+  --_gooey-liquid-text: var(--gooey-liquid-text, #6EE7A3);
 }
-[data-gooey-glass] .gooey-blobPath { fill: var(--_gooey-glass-fill); }
+.gooey-liquid {
+  fill: color-mix(in srgb, var(--_gooey-liquid) 16%, transparent);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), x 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.gooey-wrapper[data-theme="dark"] .gooey-liquid {
+  fill: color-mix(in srgb, var(--_gooey-liquid) 28%, transparent);
+}
+.gooey-liquidPercent {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-width: 4ch; /* "100%" fits, so the pill doesn't resize as the number grows */
+  margin-left: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--_gooey-liquid-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gooey-liquid { transition: none; }
+}
 
-.gooey-iconGloss { opacity: 0; }
-[data-gooey-glass] .gooey-iconGloss { opacity: 0.28; }
-[data-gooey-glass] .gooey-iconWrapper svg {
-  filter: drop-shadow(0 1px 1px rgba(23, 21, 15, 0.18));
+/* ============================================
+   Elevated finish (opt-in: <GooeyToaster elevated />)
+   Matches the "02 Elevated" design: a soft white-to-cream sheen, a deeper
+   layered shadow, a beveled color dot and raised solid buttons. Default
+   toasts stay flat. Colors still come from the --gooey-* variables.
+   ============================================ */
+.gooey-sheenStopTop { stop-color: var(--_gooey-sheen-top); }
+.gooey-sheenStopBottom { stop-color: var(--_gooey-sheen-bottom); }
+.gooey-wrapper {
+  --_gooey-sheen-top: var(--gooey-fill, var(--_gooey-fill));
+  --_gooey-sheen-bottom: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 75%, #E8E4D8);
+}
+.gooey-wrapper[data-theme="dark"] {
+  --_gooey-sheen-top: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 92%, #ffffff);
+  --_gooey-sheen-bottom: var(--gooey-fill, var(--_gooey-fill));
+}
+[data-gooey-elevated] .gooey-blobPath { fill: var(--_gooey-sheen-fill); }
+[data-gooey-elevated] .gooey-blobSvg {
+  filter: drop-shadow(0 0 0.6px rgba(23, 21, 15, 0.28))
+          drop-shadow(0 1px 2px rgba(23, 21, 15, 0.06))
+          drop-shadow(0 12px 20px rgba(23, 21, 15, 0.16));
+}
+[data-gooey-elevated] .gooey-wrapper[data-theme="dark"] .gooey-blobSvg {
+  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.2))
+          drop-shadow(0 18px 28px rgba(0, 0, 0, 0.45));
 }
 
-[data-gooey-glass] .gooey-actionButton {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3),
-              inset 0 -1px 0 rgba(0, 0, 0, 0.12),
-              0 1px 2px rgba(23, 21, 15, 0.12),
-              0 4px 10px -4px rgba(23, 21, 15, 0.3);
+/* Beveled dot: a light rim on top, a soft shade on the bottom (drawn in the icons) */
+.gooey-iconBevel { opacity: 0; }
+[data-gooey-elevated] .gooey-iconBevel { opacity: 1; }
+
+[data-gooey-elevated] .gooey-actionButton {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25),
+              0 1px 2px rgba(23, 21, 15, 0.18);
 }
-[data-gooey-glass] .gooey-actionButton:active {
+[data-gooey-elevated] .gooey-actionButton:active {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
 }
-[data-gooey-glass] .gooey-actionDefault {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 100%);
-}
-[data-gooey-glass] .gooey-wrapper[data-theme="dark"] .gooey-actionDefault {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 100%);
-}
-[data-gooey-glass] .gooey-closeButton {
-  background-image: linear-gradient(180deg, var(--_gooey-glass-top), var(--_gooey-glass-bottom));
+[data-gooey-elevated] .gooey-actionDefault { box-shadow: none; }
+[data-gooey-elevated] .gooey-closeButton {
+  background-image: linear-gradient(180deg, var(--_gooey-sheen-top), var(--_gooey-sheen-bottom));
 }
 
 /* ============================================

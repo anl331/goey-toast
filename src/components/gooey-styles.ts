@@ -35,6 +35,8 @@ export const styles = {
   timestamp: 'gooey-timestamp',
   closeButton: 'gooey-closeButton',
   closeButtonRight: 'gooey-closeButtonRight',
-  glassStopTop: 'gooey-glassStopTop',
-  glassStopBottom: 'gooey-glassStopBottom',
+  sheenStopTop: 'gooey-sheenStopTop',
+  sheenStopBottom: 'gooey-sheenStopBottom',
+  liquid: 'gooey-liquid',
+  liquidPercent: 'gooey-liquidPercent',
 } as const

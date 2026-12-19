@@ -30,7 +30,7 @@ export function GooeyToaster({
   showTimestamp = true,
   sound = true,
   soundVolume = 0.4,
-  glass = false,
+  elevated = false,
 }: GooeyToasterProps) {
   const presetConfig = preset ? animationPresets[preset] : undefined
   const resolvedSpring = spring ?? presetConfig?.spring ?? true
@@ -205,7 +205,7 @@ export function GooeyToaster({
 
   return (
     <>
-      <div ref={rootRef} style={{ display: 'contents' }} data-gooey-glass={glass || undefined}>
+      <div ref={rootRef} style={{ display: 'contents' }} data-gooey-elevated={elevated || undefined}>
       <Toaster
         position={position}
         duration={duration}

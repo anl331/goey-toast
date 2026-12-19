@@ -116,7 +116,7 @@ function applyTheme(theme: SiteTheme) {
 }
 
 type ViewTransitionDoc = Document & {
-  startViewTransition?: (cb: () => void) => { ready: Promise<void> }
+  startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> }
 }
 
 export function useSiteTheme() {
@@ -161,7 +161,12 @@ export function useSiteTheme() {
     const clipPath = CSS.supports('clip-path', "path('M0 0L1 0L1 1Z')")
       ? gooKeyframes(x, y, window.innerWidth, window.innerHeight)
       : [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`]
+    // The view transition moves the knob; its own CSS slide must not also run
+    // inside the live snapshot (that double move made it blink now and then).
+    const root = document.documentElement
+    root.classList.add('theme-switching')
     const transition = doc.startViewTransition(commit)
+    transition.finished.finally(() => root.classList.remove('theme-switching')).catch(() => {})
     transition.ready
       .then(() => {
         document.documentElement.animate(

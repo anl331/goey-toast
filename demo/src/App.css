@@ -472,6 +472,10 @@ button {
   animation-duration: 0.35s;
 }
 
+/* During the view transition the browser moves the knob; its own CSS slide
+   would run again inside the live snapshot and make it blink. */
+.theme-switching .theme-knob { transition: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .theme-knob { transition: none; }
 }

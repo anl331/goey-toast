@@ -4,6 +4,7 @@ import { GooeyToast } from 'goey-toast/internal'
 import type { GooeyToastProps } from 'goey-toast/internal'
 import { capture, captureUpdate } from './presetCapture'
 import type { Captured, Presets } from './presetCapture'
+import { INVERT_TOASTS } from './site'
 
 /*
  * Hero "every corner is live": real toasts (the library component, not a
@@ -507,7 +508,7 @@ function Orb({ o, shared, onDone }: { o: OrbData; shared: Shared; onDone: (o: Or
       className="hero-orb"
       data-side={spot.side}
       data-vert={spot.vert}
-      data-invert={o.scenario.invert || undefined}
+      data-invert={INVERT_TOASTS !== !!o.scenario.invert || undefined}
       // Scaled about its anchor, so the box sample() checked is the one drawn.
       style={{ left, top, scale: spot.scale, transformOrigin: `${spot.side === 'left' ? 0 : spot.side === 'right' ? '100%' : '50%'} ${spot.vert === 'top' ? 0 : '100%'}`, '--rot': `${o.rot}deg`, '--drift': `${o.drift}s` } as CSSProperties}
       onMouseEnter={() => (hover.current = true)}

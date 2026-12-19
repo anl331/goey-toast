@@ -6,7 +6,7 @@ import { DefaultIcon, ErrorIcon, InfoIcon, SuccessIcon, WarningIcon } from 'goey
 import type { ToastType } from './builder'
 import { CodeBlock } from './Code'
 import { SpinIcon } from './icons'
-import { DEMO_DEFAULTS, sleep, failAfter, useCopy } from './site'
+import { toastTone, DEMO_DEFAULTS, sleep, failAfter, useCopy } from './site'
 import { gooKeyframes, prepareGoo } from './themeGoo'
 import type { SiteTheme, ToastTarget } from './site'
 import { fireBuilderToast, generateCode, toasterProps } from './builder'
@@ -259,7 +259,7 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
   const [uploadShownFor, setUploadShownFor] = useState<Builder | null>(null)
 
   const tone = siteTheme
-  const defaultFill = tone === 'dark' ? '#17150f' : '#ffffff'
+  const defaultFill = toastTone(siteTheme) === 'dark' ? '#17150f' : '#ffffff'
 
   // Builder changes re-fire a fresh live toast (debounced), replacing the
   // previous re-fired one, so the preview always shows the real thing.
@@ -616,7 +616,7 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
                 {toastTarget === 'page' ? 'Playing on page: toasts show in the page corner' : 'Pick an example or press Fire toast'}
               </p>
               {/* App drops the page toaster while this one plays, so there is only one. */}
-              {toastTarget === 'preview' && <GooeyToaster key="preview-toaster" {...toasterProps(b, siteTheme)} />}
+              {toastTarget === 'preview' && <GooeyToaster key="preview-toaster" {...toasterProps(b, toastTone(siteTheme))} />}
             </div>
             <div id="pg-code" ref={codeRef} className="mini-code" data-open={codeLayer || undefined} aria-hidden={view !== 'code'}>
               <CodeBlock code={code} copy={false} className="code--builder" />

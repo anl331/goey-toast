@@ -182,3 +182,8 @@ export function useSiteTheme() {
 
   return [theme, setTheme] as const
 }
+
+// Toasts use the opposite theme of the site (owner preference): light site,
+// dark toasts and vice versa. false = toasts match the site.
+export const INVERT_TOASTS = true
+export const toastTone = (t: 'light' | 'dark'): 'light' | 'dark' => (INVERT_TOASTS ? (t === 'dark' ? 'light' : 'dark') : t)

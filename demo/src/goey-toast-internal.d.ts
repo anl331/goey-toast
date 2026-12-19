@@ -10,6 +10,8 @@ declare module 'goey-toast/internal' {
 
   export interface GooeyToastProps {
     title: string
+    /** Small muted label after the title, part of the pill (e.g. "v2.4"). */
+    titleMeta?: string
     description?: ReactNode
     type: GooeyToastType
     action?: GooeyToastAction
@@ -69,7 +71,7 @@ declare module 'goey-toast/presets' {
     show: (title: string, type: GooeyToastType, options: GooeyToastOptions) => Id
     dismiss: (id: Id) => void
     update: (id: Id, options: GooeyToastUpdateOptions) => void
-    setTitleQuietly: (id: Id, title: string) => void
+    updateQuietly: (id: Id, options: GooeyToastUpdateOptions) => void
   }
   export function createNotificationPresets(api: PresetApi): {
     message: (o: GooeyMessageOptions) => Id

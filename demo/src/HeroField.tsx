@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { GooeyToast } from 'goey-toast/internal'
 import type { GooeyToastProps } from 'goey-toast/internal'
-import { createNotificationPresets } from 'goey-toast/presets'
+import { capture, captureUpdate } from './presetCapture'
+import type { Captured, Presets } from './presetCapture'
 
 /*
  * Hero "every corner is live": real toasts (the library component, not a
@@ -24,7 +25,7 @@ import { createNotificationPresets } from 'goey-toast/presets'
  * static scattered composition; phones get fewer, smaller toasts.
  */
 
-type Spec = Pick<GooeyToastProps, 'title' | 'type' | 'phase' | 'description' | 'action' | 'icon' | 'progress' | 'showProgress' | 'showTimestamp'> & {
+type Spec = Pick<GooeyToastProps, 'title' | 'titleMeta' | 'type' | 'phase' | 'description' | 'action' | 'icon' | 'progress' | 'showProgress' | 'showTimestamp'> & {
   duration?: number
 }
 type Item = Spec & { key: number; gone?: 'dip' | 'swipe' }
@@ -86,27 +87,12 @@ async function pill(z: Api, s: Spec, rest = 2600, exit: 'dip' | 'swipe' = 'dip')
   await z.leave(k, exit)
 }
 
-// Notification presets, built by the library's own preset code. The api here
-// only captures what a preset would show; the toast is inert, so its buttons
-// never run, and the scenario (not the preset's timer) decides when it closes.
-type Captured = Pick<Spec, 'title' | 'type' | 'icon' | 'description'>
-type Presets = ReturnType<typeof createNotificationPresets>
-function capture(run: (p: Presets) => unknown): Captured {
-  let out: Captured = { title: '', type: 'default' }
-  const api = { dismiss: noop, update: noop, setTitleQuietly: noop }
-  run(createNotificationPresets({ ...api, show: (title, type, o) => ((out = { title, type, icon: o.icon, description: o.description }), 0) }))
-  return out
-}
-function captureUpdate(run: (p: Presets) => unknown): Partial<Captured> {
-  let out: Partial<Captured> = {}
-  const api = { show: () => 0, dismiss: noop, setTitleQuietly: noop }
-  run(createNotificationPresets({ ...api, update: (_id, u) => (out = { title: u.title, type: u.type, icon: u.icon, description: u.description }) }))
-  return out
-}
+// Notification presets (see presetCapture): the scenario, not the preset's
+// timer, decides when each one closes.
 
 /** A preset as a hero card: pill, open, rest, back to the pill, leave. */
 async function presetCard(z: Api, c: Captured, rest = 3400) {
-  const k = z.add({ title: c.title, type: c.type, phase: c.type, icon: c.icon })
+  const k = z.add({ title: c.title, titleMeta: c.titleMeta, type: c.type, phase: c.type, icon: c.icon })
   await z.sleep(700)
   z.set(k, { description: c.description })
   await z.sleep(rest)
@@ -125,7 +111,7 @@ function presetScenarios(): Scenario[] {
     p('message', (g) => g.message({ from: pick(['Maya Chen', 'Leo Park', 'Sam Rivera']), text: pick(['Can we push the review to 3:30?', 'Pushed the fix, mind a quick look?', 'Lunch at noon? I found a new ramen spot.']), time: '2m', onReply: noop, onMarkRead: noop })),
     p('call', (g) => g.call({ title: 'Design sync', people: [{ name: 'Ana Ruiz' }, { name: 'Leo Park' }, { name: 'Sam Rivera' }, { name: 'Kim Lee' }], live: new Date(Date.now() - 4 * 60_000), duration: 8000, onJoin: noop, onDecline: noop })),
     p('share', (g) => g.share({ from: 'Ana Ruiz', note: 'Notes are on page 3.', file: { name: 'Q3 report.pdf', size: '2.4 MB', meta: '12 pages' }, onOpen: noop })),
-    p('app update', (g) => g.appUpdate({ version: '2.4', notes: ['Faster sync', 'Dark mode', '12 bug fixes'], size: '18 MB', onRestart: noop, onLater: noop })),
+    p('app update', (g) => g.appUpdate({ version: '2.4', notes: ['Faster sync', 'Dark mode', '12 bug fixes'], detail: '18 MB', onRestart: noop, onLater: noop })),
     p('permission', (g) => g.permission({ title: 'Turn on notifications', text: 'Get a ping when someone mentions you.', duration: 8000, onAllow: noop, onDeny: noop })),
     p('payment', (g) => g.payment({ amount: 1240, currency: 'USD', from: 'Northwind Studio', receipt: { id: 'INV-2041', method: 'Visa ••4242' } })),
     p('achievement', (g) => g.achievement({ title: '7-day streak', text: 'You wrote every day this week.', badge: 7, days: [true, true, true, true, true, true, true], best: 12 })),
@@ -137,10 +123,10 @@ function presetScenarios(): Scenario[] {
         const off = capture((g) => g.connection())
         const k = z.add({ ...off, phase: 'warning' })
         for (const s of [3, 2, 1]) {
-          z.set(k, { title: `${off.title} · retry in ${s}s` })
+          z.set(k, { titleMeta: `retry in ${s}s` })
           await z.sleep(1000)
         }
-        z.set(k, { title: off.title })
+        z.set(k, { titleMeta: undefined })
         await z.sleep(700)
         const on = captureUpdate((g) => g.connection.online(0, { synced: 3 }))
         z.set(k, { ...on, phase: 'success' })
@@ -542,6 +528,7 @@ function Orb({ o, shared, onDone }: { o: OrbData; shared: Shared; onDone: (o: Or
             <div inert>
               <GooeyToast
                 title={it.title}
+                titleMeta={it.titleMeta || undefined}
                 type={it.type}
                 phase={it.phase}
                 description={it.description}

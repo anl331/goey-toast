@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { ConfettiVisual, DotsVisual, PresetsVisual, TitleMetaVisual, TruncateVisual } from './ChangelogVisuals'
 
 type Tag = 'new' | 'fix' | 'breaking'
-interface Item { tag: Tag; text: ReactNode }
+interface Item { tag: Tag; text: ReactNode; visual?: ReactNode }
 interface Release { version: string; date: string; title: string; items: Item[] }
 
 const A = ({ href, children }: { href: string; children: ReactNode }) => (
@@ -13,20 +14,33 @@ const RELEASES: Release[] = [
   {
     version: 'v1.0.0',
     date: 'Dec 18, 2026',
-    title: 'Motion (motion/react) Migration',
+    title: '1.0: Notification presets & Motion',
     items: [
       { tag: 'breaking', text: <><strong>Breaking:</strong> the <code>framer-motion</code> peer dependency is replaced by <A href="https://motion.dev"><code>motion</code></A> <code>&gt;=11.11.12</code>, the first release that ships <code>motion/react</code></> },
       { tag: 'breaking', text: <>Upgrade: uninstall <code>framer-motion</code>, run <code>npm install motion</code>, and switch any direct imports to <code>motion/react</code> (<A href="https://motion.dev/docs/react-upgrade-guide">upgrade guide</A>)</> },
-      { tag: 'new', text: <>The shadcn registry wrapper now installs <code>motion</code>; no animation behavior changed (<A href="https://github.com/anl331/goey-toast/pull/25">#25</A>, thanks @killian-dv)</> },
+      { tag: 'new', visual: <PresetsVisual />, text: <>Nine notification presets, ready to call: <code>gooeyToast.message</code>, <code>.call</code>, <code>.share</code>, <code>.connection</code>, <code>.appUpdate</code>, <code>.permission</code>, <code>.payment</code>, <code>.achievement</code> and <code>.steps</code>. Avatars, live timers, receipts and checklists built in; every button closes the toast after its callback</> },
+      { tag: 'new', visual: <TitleMetaVisual />, text: <><code>titleMeta</code>: a small muted label right after the title, inside the pill (like <code>"v2.4"</code>). It never shrinks; a long title gives way first</> },
+      { tag: 'new', visual: <ConfettiVisual />, text: <>Achievements pop confetti from behind the card as it opens, once, and never under reduced motion. Pass <code>confetti</code> a color, a list of colors, or <code>false</code></> },
       { tag: 'new', text: <>New look: ink titles with a solid color dot, retuned palette, hairline edge and layered shadow that follow the goo, solid high-contrast buttons, and a fading progress bar</> },
-      { tag: 'new', text: <>Stacked toasts form a clean "candy deck" that peeks upward; hover to fan them out, and they leave one by one</> },
       { tag: 'new', text: <>New <code>elevated</code> prop on <code>GooeyToaster</code>, on by default: a soft white-to-cream sheen, deeper layered shadow, beveled icon dot and raised buttons. Pass <code>{'elevated={false}'}</code> for the flat look</> },
-      { tag: 'new', text: <>Default toasts now have a color too: a violet dot with a solid white bell (<code>--gooey-title-default</code>)</> },
+      { tag: 'new', visual: <DotsVisual />, text: <>Default toasts get a neutral gray dot with a white bell, so they read as "no type" next to the colored ones (<code>--gooey-title-default</code>)</> },
+      { tag: 'new', visual: <TruncateVisual />, text: <>Long titles end in "…" instead of stretching the pill</> },
+      { tag: 'new', text: <>The open card is always wider than its pill, so even a long title leaves room for the goo</> },
+      { tag: 'new', text: <>Closing is a spring now, with the same squash and rebound as opening, settling into the edge the toast lands on</> },
+      { tag: 'new', text: <>Stacked toasts form a clean "candy deck" that peeks upward; hover to fan them out, and they leave one by one</> },
       { tag: 'new', text: <>Warning toasts use a brighter yellow dot with a small ink triangle and "!" inside, so the glyph keeps its contrast</> },
       { tag: 'new', text: <>Liquid upload progress: <code>gooeyToast.update(id, {'{ progress }'})</code> (0–1) on a promise toast fills the pill with liquid and shows a percentage</> },
       { tag: 'new', text: <>Theming: <code>--gooey-title-text</code> sets title text; <code>--gooey-title-{'{type}'}</code> now colors the icon dot</> },
+      { tag: 'new', text: <>The shadcn registry wrapper now installs <code>motion</code> (<A href="https://github.com/anl331/goey-toast/pull/25">#25</A>, thanks @killian-dv)</> },
       { tag: 'fix', text: <>Screen readers now announce each toast once (it was read twice)</> },
       { tag: 'fix', text: <>Close button: always visible on touch screens, a larger hit area, and a clear keyboard focus ring</> },
+      { tag: 'fix', text: <>Action buttons pass contrast in dark mode</> },
+      { tag: 'fix', text: <>Hovering an expanded stack no longer overlaps cards; they sit an even 14px apart</> },
+      { tag: 'fix', text: <>Pills with a text icon (initials, a "$") are centered again</> },
+      { tag: 'fix', text: <>A card turning back into a pill no longer flashes its timestamp outside the pill or leaves the title slightly shrunk</> },
+      { tag: 'fix', text: <>Bottom toasts no longer jump when they close</> },
+      { tag: 'fix', text: <><code>displayDuration: Infinity</code> keeps the toast open (it used to close at once)</> },
+      { tag: 'fix', text: <>The "+N" deck count stays inside the pill</> },
     ],
   },
   {
@@ -198,6 +212,7 @@ function Items({ items }: { items: Item[] }) {
         <li key={i} className="cl-item">
           <span className={`cl-tag cl-tag--${it.tag}`}>{TAG_LABEL[it.tag]}</span>
           <span className="cl-text">{it.text}</span>
+          {it.visual}
         </li>
       ))}
     </ul>

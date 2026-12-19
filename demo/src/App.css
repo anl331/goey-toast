@@ -2724,9 +2724,64 @@ body {
 }
 
 .cl-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: baseline;
-  gap: 10px;
+  column-gap: 10px;
+}
+
+/* Item visuals (ChangelogVisuals.tsx): real toasts, static and inert, on a
+   small stage under the item's text. */
+.clv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  grid-column: 2; /* under the text, past the tag */
+  margin: 4px 0 8px;
+  padding: 20px 16px;
+  border-radius: 14px;
+  background: var(--stage);
+  overflow: hidden;
+}
+
+.clv--confetti {
+  align-items: flex-start;
+  min-height: 210px; /* the open card, so nothing shifts as it opens */
+  cursor: default;
+}
+
+.clv-toast {
+  display: flex;
+}
+
+/* Undo the library's right-side mirror: these sit in a row, not a corner. */
+.clv .gooey-wrapper[style*='scaleX(-1)'] {
+  scale: -1 1;
+  margin-left: 0 !important;
+}
+
+.clv .gooey-wrapper[style*='scaleX(-1)'] .gooey-content > * {
+  scale: -1 1;
+  text-align: left;
+}
+
+@media (max-width: 600px) {
+  .clv {
+    grid-column: 1 / -1;
+    padding: 16px 10px;
+    gap: 8px;
+  }
+
+  /* Smaller toasts, so a capped long title (100vw - 96px) still fits the stage. */
+  .clv-toast {
+    zoom: 0.86;
+  }
+
+  .clv--confetti {
+    min-height: 180px;
+  }
 }
 
 .cl-tag {

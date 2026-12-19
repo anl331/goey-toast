@@ -326,6 +326,10 @@ const SQUIGGLE = (
 // Bursts already played, by options object, so a hover re-expand (which
 // remounts the body) doesn't replay it.
 const playedConfetti = new WeakSet<object>()
+// ponytail: mirrors PH in GooeyToast.tsx (the pill height); change both together.
+const PILL_H = 34
+// Long enough for the open's padding transition (0.35s) and the morph's settle.
+const SETTLE_MS = 900
 
 /** One colour for all, a list to cycle, or the themeable default palette slot. */
 function pieceColor(colors: string | string[] | boolean | undefined, slot: number, i: number) {
@@ -344,26 +348,53 @@ function Confetti({ once, colors }: { once: object; colors?: string | string[] |
     const content = el?.closest('.gooey-content') as HTMLElement | null
     const header = content?.querySelector('.gooey-header')
     if (!el || !content || !header) return
-    // Positions are relative to .gooey-content (the nearest positioned
-    // ancestor). Its layout width is the card's final width (the morph locks it
-    // while it runs). The tab edge is the header plus the pill's side padding;
-    // the shoulder line is the pill's bottom (header top inset on both sides).
-    const c = content.getBoundingClientRect()
-    const h = header.getBoundingClientRect()
-    const w = content.offsetWidth
-    const tabOnLeft = h.left + h.width / 2 < c.left + w / 2
-    const padX = tabOnLeft ? h.left - c.left : c.left + w - h.right
-    const tabEdge = tabOnLeft ? h.right - c.left + padX : h.left - c.left - padX
-    const x = tabOnLeft ? tabEdge + (w - tabEdge) / 3 : tabEdge - tabEdge / 3
-    const y = h.bottom - c.top + (h.top - c.top)
-    el.style.left = `${Math.round(x)}px`
-    el.style.top = `${Math.round(y)}px`
-    el.style.setProperty('--dir', tabOnLeft ? '1' : '-1')
-    // The back layer's clip box starts at the tab edge, so a rising piece
-    // never draws over the tab; it reaches 180px past the origin the other way.
-    const toTab = Math.round(Math.abs(x - tabEdge))
-    el.style.setProperty('--_back-l', `${tabOnLeft ? toTab : 180}px`)
-    el.style.setProperty('--_back-w', `${toTab + 180}px`)
+    // Placed again every frame while the card settles (content padding and
+    // morph), then left alone: an ancestor of the layer may shift inside the
+    // card meanwhile (a transformed child becomes its containing block).
+    const place = () => {
+      // Everything is worked out in screen space, then mapped into the
+      // confetti's own coordinates, because toasts can be mirrored with
+      // transforms (right-side wrappers, and pages that re-flip them). The card
+      // is the content box (the morph locks it at its final width). The tab is
+      // the pill: as wide as --gooey-pill-w (set by measure) and PILL_H tall,
+      // anchored on the header's side. Read from those rather than the header's
+      // box, which is still sliding while the content padding animates.
+      const c = content.getBoundingClientRect()
+      const h = header.getBoundingClientRect()
+      // Scale on the way to the screen, per axis (the landing squish stretches x and y differently)
+      const kx = c.width / (content.offsetWidth || 1)
+      const ky = c.height / (content.offsetHeight || 1)
+      const pillW = (parseFloat(content.style.getPropertyValue('--gooey-pill-w')) || h.width + 20) * kx
+      const tabOnLeft = h.left + h.width / 2 < c.left + c.width / 2
+      const tabEdge = tabOnLeft ? c.left + pillW : c.right - pillW
+      const sx = tabOnLeft ? tabEdge + (c.right - tabEdge) / 3 : tabEdge - (tabEdge - c.left) / 3
+      const sy = c.top + PILL_H * ky
+      // Screen position of local (0,0) and of one local px along x and y.
+      el.style.left = '0px'; el.style.top = '0px'
+      const o = el.getBoundingClientRect()
+      el.style.left = '100px'; el.style.top = '100px'
+      const o2 = el.getBoundingClientRect()
+      const lx = (o2.left - o.left) / 100 || 1
+      const ly = (o2.top - o.top) / 100 || 1
+      const x = (sx - o.left) / lx
+      const edge = (tabEdge - o.left) / lx
+      el.style.left = `${Math.round(x)}px`
+      el.style.top = `${Math.round((sy - o.top) / ly)}px`
+      // Pieces fly away from the tab, in local terms.
+      const dir = x >= edge ? 1 : -1
+      el.style.setProperty('--dir', String(dir))
+      // The back layer's clip box starts at the tab edge, so a rising piece
+      // never draws over the tab; it reaches 180px past the origin the other way.
+      const toTab = Math.round(Math.abs(x - edge))
+      el.style.setProperty('--_back-l', `${dir === 1 ? toTab : 180}px`)
+      el.style.setProperty('--_back-w', `${toTab + 180}px`)
+    }
+    place()
+    const start = performance.now()
+    let raf = 0
+    const settle = () => { place(); if (performance.now() - start < SETTLE_MS) raf = requestAnimationFrame(settle) }
+    raf = requestAnimationFrame(settle)
+    return () => cancelAnimationFrame(raf)
   }, [play, once])
   if (!play) return null
   const pieces = (layer: 'back' | 'front') => CONFETTI_PIECES.map(([jx, jy, fall, r, slot, kind, d], i) => (

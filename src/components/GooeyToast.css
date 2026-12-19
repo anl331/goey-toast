@@ -100,6 +100,11 @@
   opacity: 0;
   pointer-events: none;
 }
+/* Out faster than the blob (0.2s), so a toast pushed back by a new one never
+   shows body text after the card behind it has faded. */
+[data-sonner-toast][data-expanded="false"][data-front="false"] .gooey-content {
+  transition: padding 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.1s ease;
+}
 /* Back layers are drawn as plain pills exactly as wide as the front toast
    (--gooey-deck-w, set by GooeyToaster), so Sonner's per-layer scale makes
    the deck smaller toward the back without stretching any rounded ends.

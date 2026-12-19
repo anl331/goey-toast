@@ -534,13 +534,18 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         contentRef.current.style.width = ''
         contentRef.current.style.overflow = ''
         contentRef.current.style.maxHeight = ''
-        // Spring dip after the open: clip only the bottom to the blob, so body
-        // text never sits below it while anything above or beside the card
-        // (the achievement confetti) stays unclipped.
-        // ponytail: sides aren't clipped in the dip; it's a few px and body text sits inside the padding.
-        contentRef.current.style.clipPath = t >= 1
-          ? ''
-          : `inset(-200px -200px ${Math.max(0, dimsRef.current.th - currentH)}px -200px)`
+        // Spring dip after the open: below the pill line, clip to the blob's
+        // body so text never sits outside it; above the line nothing is
+        // clipped, so the achievement confetti can fly up past the card.
+        if (t >= 1) {
+          contentRef.current.style.clipPath = ''
+        } else {
+          const W = dimsRef.current.bw
+          const L = centerPos ? (W - currentW) / 2 : rightSide ? W - currentW : 0
+          const R = L + currentW
+          const F = 200 // free margin around the card for the confetti
+          contentRef.current.style.clipPath = `polygon(${-F}px ${-F}px, ${W + F}px ${-F}px, ${W + F}px ${PH}px, ${R}px ${PH}px, ${R}px ${currentH}px, ${L}px ${currentH}px, ${L}px ${PH}px, ${-F}px ${PH}px)`
+        }
       }
     } else if (t > 0) {
       // Morphing: lock content at final target width + clip-path (prevents text reflow)

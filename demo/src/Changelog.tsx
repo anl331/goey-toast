@@ -20,7 +20,7 @@ const RELEASES: Release[] = [
       { tag: 'new', text: <>The shadcn registry wrapper now installs <code>motion</code>; no animation behavior changed (<A href="https://github.com/anl331/goey-toast/pull/25">#25</A>, thanks @killian-dv)</> },
       { tag: 'new', text: <>New look: ink titles with a solid color dot, retuned palette, hairline edge and layered shadow that follow the goo, solid high-contrast buttons, and a fading progress bar</> },
       { tag: 'new', text: <>Stacked toasts form a clean "candy deck" that peeks upward; hover to fan them out, and they leave one by one</> },
-      { tag: 'new', text: <>New opt-in <code>elevated</code> prop on <code>GooeyToaster</code>: a soft white-to-cream sheen, deeper layered shadow, beveled icon dot and raised buttons. Off by default (flat)</> },
+      { tag: 'new', text: <>New <code>elevated</code> prop on <code>GooeyToaster</code>, on by default: a soft white-to-cream sheen, deeper layered shadow, beveled icon dot and raised buttons. Pass <code>{'elevated={false}'}</code> for the flat look</> },
       { tag: 'new', text: <>Default toasts now have a color too: a violet dot with a solid white bell (<code>--gooey-title-default</code>)</> },
       { tag: 'new', text: <>Warning toasts use a brighter yellow dot with a small ink triangle and "!" inside, so the glyph keeps its contrast</> },
       { tag: 'new', text: <>Liquid upload progress: <code>gooeyToast.update(id, {'{ progress }'})</code> (0–1) on a promise toast fills the pill with liquid and shows a percentage</> },

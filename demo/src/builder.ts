@@ -53,7 +53,7 @@ export const BUILDER_DEFAULTS: Builder = {
   bounce: 0.4,
   preset: null,
   showProgress: true,
-  elevated: false,
+  elevated: true,
   closeOnEscape: true,
   showTimestamp: true,
   closeButton: false,
@@ -121,7 +121,7 @@ export function generateCode(b: Builder): string {
   const lines: string[] = []
   const props: string[] = []
   if (b.position !== 'bottom-right') props.push(`position="${b.position}"`)
-  if (b.elevated) props.push('elevated')
+  if (!b.elevated) props.push('elevated={false}')
   if (!b.showProgress) props.push('showProgress={false}')
   if (!b.showTimestamp) props.push('showTimestamp={false}')
   if (b.sound === 'off') props.push('sound={false}')

@@ -108,6 +108,43 @@ export function HeroStage({ siteTheme }: { siteTheme: SiteTheme }) {
 
   const running = visible && !reduced
 
+  // Deck sizing, as GooeyToaster does for Sonner: each back layer's blob is
+  // stretched to the front blob's width (--gooey-deck-sx), so the per-layer
+  // slot scale makes the deck shrink toward the back. The front morphs every
+  // frame, so this follows it with a rAF loop while the stage is playing.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const width = (slot: Element) => {
+      try {
+        return slot.querySelector<SVGGraphicsElement>('.gooey-blobPath')?.getBBox().width ?? 0
+      } catch {
+        return 0
+      }
+    }
+    let raf = 0
+    const sync = () => {
+      const slots = [...el.querySelectorAll<HTMLElement>('.stage-slot')]
+      const front = slots.find((s) => s.dataset.depth === '0')
+      const frontW = front ? width(front) : 0
+      for (const s of slots) {
+        const w = s === front ? 0 : width(s)
+        const sx = frontW && w ? String(Math.round((frontW / w) * 1000) / 1000) : ''
+        if (s.style.getPropertyValue('--gooey-deck-sx') !== sx) {
+          if (sx) s.style.setProperty('--gooey-deck-sx', sx)
+          else s.style.removeProperty('--gooey-deck-sx')
+        }
+      }
+      if (running) raf = requestAnimationFrame(sync)
+    }
+    // Under reduced motion (still frame) one pass after the toasts measure.
+    const t = setTimeout(sync, running ? 0 : 300)
+    return () => {
+      clearTimeout(t)
+      cancelAnimationFrame(raf)
+    }
+  }, [running])
+
   useEffect(() => {
     if (!running) return
     const timers: ReturnType<typeof setTimeout>[] = []

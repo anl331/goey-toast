@@ -14,7 +14,7 @@
  *
  * The frames are built to INTERPOLATE, so the browser tweens between them at
  * full refresh rate instead of stepping:
- * - every frame has the same structure: one body subpath (BODY_PTS points)
+ * - 90 frames; every frame has the same structure: one body subpath (BODY_PTS points)
  *   and one subpath per droplet (DROP_PTS points), all cubic béziers;
  * - the body subpath is the marching-squares contour of the whole union
  *   (necks included), resampled by arc length from the point facing the sweep
@@ -29,10 +29,10 @@
  */
 
 export const GOO_DURATION = 800
-const FRAMES = 30
-const CELLS = 96
-const BODY_PTS = 160
-const DROP_PTS = 48
+const FRAMES = 90
+const CELLS = 80
+const BODY_PTS = 96
+const DROP_PTS = 32
 
 interface Droplet {
   /** angle offset from the sweep direction (rad) */
@@ -54,8 +54,9 @@ const DROPLETS: Droplet[] = [
 
 type Pt = [number, number]
 
-// Ease in-out: a slow drop at the toggle, a fast sweep, a soft settle.
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+// Sine ease in-out: smooth start and settle (continuous velocity, zero at both
+// ends) but a quicker take-off than a cubic, so the start doesn't feel laggy.
+const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2
 
 /** Polynomial smooth minimum: blends two distance fields over width k. */
 function smin(a: number, b: number, k: number) {
@@ -240,18 +241,33 @@ function area(l: Pt[]) {
  */
 function resample(loop: Pt[], n: number, cx: number, cy: number, ref: number): Pt[] {
   const l = area(loop) < 0 ? loop.slice().reverse() : loop
-  let start = 0
-  let best = Infinity
+  // Start exactly where the ray from (cx, cy) at angle `ref` leaves the loop
+  // (outermost crossing), not at the nearest vertex: vertices jump between
+  // frames, the crossing moves continuously.
+  const rx = Math.cos(ref)
+  const ry = Math.sin(ref)
+  let start = -1
+  let startPt: Pt = l[0]
+  let far = -Infinity
   for (let i = 0; i < l.length; i++) {
-    const a = Math.atan2(l[i][1] - cy, l[i][0] - cx) - ref
-    const d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
-    if (d < best) {
-      best = d
+    const [ax, ay] = l[i]
+    const [bx, by] = l[(i + 1) % l.length]
+    const ex = bx - ax
+    const ey = by - ay
+    const den = rx * ey - ry * ex
+    if (Math.abs(den) < 1e-9) continue
+    // Solve (cx, cy) + t·r = a + u·e
+    const t = ((ax - cx) * ey - (ay - cy) * ex) / den
+    const u = ((ax - cx) * ry - (ay - cy) * rx) / den
+    if (t >= 0 && u >= 0 && u < 1 && t > far) {
+      far = t
       start = i
+      startPt = [ax + ex * u, ay + ey * u]
     }
   }
-  const pts = l.slice(start).concat(l.slice(0, start))
-  pts.push(pts[0])
+  if (start < 0) start = 0
+  const pts: Pt[] = [startPt, ...l.slice(start + 1), ...l.slice(0, start + 1)]
+  pts.push(startPt)
   const cum = [0]
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
   const total = cum[cum.length - 1]
@@ -319,7 +335,8 @@ function build(cx: number, cy: number, w: number, h: number): string[] {
   // Overshoot the far corner so the wobbly edge has fully left the screen.
   const rMax = farD * 1.12
   const unit = Math.min(w, h)
-  const frames: string[] = []
+  // 1) Raw point sets: body + one circle per droplet, same layout every frame.
+  const raw: Pt[][] = []
   for (let i = 0; i < FRAMES; i++) {
     const p = i / (FRAMES - 1)
     const s = sceneAt(p, cx, cy, dir, rMax, unit)
@@ -328,10 +345,34 @@ function build(cx: number, cy: number, w: number, h: number): string[] {
     if (loops === 'full') body = rect(w, h, BODY_PTS, cx, cy, dir)
     else if (!loops.length) body = circle(cx, cy, Math.max(0.5, s.body.r), BODY_PTS, dir)
     else body = resample(loops.reduce((a, b) => (Math.abs(area(b)) > Math.abs(area(a)) ? b : a)), BODY_PTS, cx, cy, dir)
-    const parts = [smooth(body)]
-    for (const d of s.drops) parts.push(smooth(circle(d.x, d.y, Math.max(0.5, d.r), DROP_PTS, dir)))
-    frames.push(`path('${parts.join(' ')}')`)
+    const pts = body.slice()
+    for (const d of s.drops) pts.push(...circle(d.x, d.y, Math.max(0.5, d.r), DROP_PTS, dir))
+    raw.push(pts)
   }
+  // 2) Smooth every point's trajectory over time (binomial 1-4-6-4-1, three
+  // passes) so consecutive frames differ by small, even steps: this removes
+  // the grid noise of the contour without moving the first or last frame.
+  let cur = raw
+  for (let pass = 0; pass < 3; pass++) {
+    cur = cur.map((frame, i) => {
+      if (i < 2 || i > FRAMES - 3) return frame
+      return frame.map((_, k) => {
+        const at = (j: number) => cur[j][k]
+        const x = (at(i - 2)[0] + 4 * at(i - 1)[0] + 6 * at(i)[0] + 4 * at(i + 1)[0] + at(i + 2)[0]) / 16
+        const y = (at(i - 2)[1] + 4 * at(i - 1)[1] + 6 * at(i)[1] + 4 * at(i + 1)[1] + at(i + 2)[1]) / 16
+        return [x, y] as Pt
+      })
+    })
+  }
+  // 3) Serialize: body subpath, then one per droplet.
+  const frames = cur.map((pts) => {
+    const parts = [smooth(pts.slice(0, BODY_PTS))]
+    for (let d = 0; d < DROPLETS.length; d++) {
+      const o = BODY_PTS + d * DROP_PTS
+      parts.push(smooth(pts.slice(o, o + DROP_PTS)))
+    }
+    return `path('${parts.join(' ')}')`
+  })
   return frames
 }
 

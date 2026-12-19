@@ -63,7 +63,7 @@ export function Home({ setPage, siteTheme, b, set, setB }: HomeProps) {
           <div className="feature">
             <span className="eyebrow">02 · Elevated</span>
             <h3>Flat or elevated</h3>
-            <p>One prop turns on the sheen, beveled dots and raised buttons. Every color is a CSS variable.</p>
+            <p>Sheen, beveled dots and raised buttons by default; one prop switches to flat. Every color is a CSS variable.</p>
           </div>
           <div className="feature">
             <span className="eyebrow">03 · Accessible</span>

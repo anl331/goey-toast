@@ -111,7 +111,7 @@ function App() {
         </div>
         <div className="tip">
           <span className="tip-label">Tip</span>
-          <span>Add the <Inline>elevated</Inline> prop for the elevated finish. Every color is a CSS variable.</span>
+          <span>Toasts are elevated by default; pass <Inline>{'elevated={false}'}</Inline> for the flat look. Every color is a CSS variable.</span>
         </div>
       </>
     ),
@@ -358,7 +358,7 @@ gooeyToast.success('Saved', {
             ['preset', 'AnimationPresetName', '—', 'Named animation preset (smooth, bouncy, subtle, snappy)'],
             ['showTimestamp', 'boolean', 'true', 'Show/hide timestamp on all toasts globally'],
             ['closeButton', "boolean | 'top-left' | 'top-right'", 'false', 'Show close button on hover'],
-            ['elevated', 'boolean', 'false', 'Elevated finish: soft white-to-cream sheen, deeper layered shadow, beveled icon dot, raised buttons'],
+            ['elevated', 'boolean', 'true', 'Elevated finish (sheen, deeper shadow, beveled dot, raised buttons); false for flat'],
             ['dir', "'ltr' | 'rtl'", "'ltr'", 'Layout direction'],
             ['sound', 'boolean | string | Record', 'true', 'true = built-in tone per type; string = audio file URL for every type; object = per-type URLs with an optional default fallback'],
             ['soundVolume', 'number', '0.4', 'Sound volume from 0 to 1'],
@@ -485,10 +485,14 @@ export function Toaster() {
     body: () => (
       <>
         <p>
-          Every toast has the flat look by default. Add the <Inline>elevated</Inline> prop to <Inline>GooeyToaster</Inline> for the opt-in elevated finish: a soft white-to-cream sheen, a deeper layered shadow, a beveled icon dot and raised solid buttons. It defaults to <Inline>false</Inline> and works in both themes.
+          Toasts are elevated by default: a soft white-to-cream sheen, a deeper layered shadow, a beveled icon dot and raised solid buttons, in both themes. For the flat look (no sheen, a lighter shadow, plain dot and buttons), opt out with <Inline>{'elevated={false}'}</Inline>.
         </p>
-        <CodeBlock code={`<GooeyToaster elevated />`} />
-        <Table head={['Prop', 'Type', 'Default', 'Description']} rows={[['elevated', 'boolean', 'false', 'Elevated finish: soft white-to-cream sheen, deeper layered shadow, beveled icon dot, raised buttons']]} />
+        <CodeBlock code={`// Default: elevated
+<GooeyToaster />
+
+// Flat
+<GooeyToaster elevated={false} />`} />
+        <Table head={['Prop', 'Type', 'Default', 'Description']} rows={[['elevated', 'boolean', 'true', 'Elevated finish: soft white-to-cream sheen, deeper layered shadow, beveled icon dot, raised buttons. Set false for the flat look']]} />
         <p>Colors still come from the <Inline>--gooey-*</Inline> variables, so the finish follows your theme.</p>
       </>
     ),

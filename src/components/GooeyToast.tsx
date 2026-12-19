@@ -633,14 +633,15 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     lastSquishTime.current = now
     blobSquishCtrl.current?.stop()
     const el = wrapperRef.current
+    // Collapse squish fires when the blob lands on the pill, so it uses the
+    // same jello as the open (the spring timing still follows collapseDur).
     const springConfig = phase === 'collapse'
       ? squishSpring(collapseDur, DEFAULT_COLLAPSE_DUR, bounceVal)
       : squishSpring(expandDur, DEFAULT_EXPAND_DUR, bounceVal)
-    // Softer squish on collapse — blob is wider so same % looks more drastic
     // Scale squish intensity with bounce (0.05=subtle, 0.8=dramatic)
     const bScale = bounceVal / 0.4
-    const compressY = (phase === 'collapse' ? 0.035 : 0.12) * bScale
-    const expandX = (phase === 'collapse' ? 0.018 : 0.06) * bScale
+    const compressY = 0.12 * bScale
+    const expandX = 0.06 * bScale
     blobSquishCtrl.current = animate(0, 1, {
       ...springConfig,
       onUpdate: (v) => {
@@ -812,13 +813,17 @@ export const GooeyToast: FC<GooeyToastProps> = ({
       // edge never sweeps over text that is still visible.
       setBodyOut(true)
 
-      // Fire squish immediately as collapse begins — don't wait for morph to finish
-      triggerLandingSquish('collapse')
+      // Jello on landing: no squish while shrinking; once the blob reaches the
+      // pill it gets the same squash-and-rebound as the open. The shrink itself
+      // is clamped at the pill so it never undershoots and creeps back.
+      let landed = false
 
       morphCtrl.current = animate(morphTRef.current, 0, {
         ...collapseTransition,
         delay: 0.12,
-        onUpdate: (t) => {
+        onUpdate: (raw) => {
+          const t = Math.max(raw, 0)
+          if (!landed && t < 0.03) { landed = true; triggerLandingSquish('collapse') }
           morphTRef.current = t
           aDims.current = {
             pw: targetDims.pw + (savedDims.pw - targetDims.pw) * t,

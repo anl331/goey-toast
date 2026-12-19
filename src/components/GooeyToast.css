@@ -453,7 +453,7 @@
   margin-top: 14px;
   overflow: hidden;
   border-radius: 999px;
-  height: 4px;
+  height: 6px;
   background: var(--gooey-progress-track, var(--_gooey-progress-track));
 }
 

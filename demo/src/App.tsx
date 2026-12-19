@@ -63,16 +63,6 @@ function App() {
     }
   }, [page])
 
-  const goPlayground = () => {
-    setMenuOpen(false)
-    if (page !== 'home') {
-      pendingScroll.current = 'playground'
-      setPage('home')
-    } else {
-      document.getElementById('playground')?.scrollIntoView({ behavior: 'smooth' })
-    }
-  }
-
   const link = (target: Page) => ({
     href: target === 'home' ? '#' : `#/${target}`,
     'aria-current': page === target ? ('page' as const) : undefined,
@@ -99,7 +89,6 @@ function App() {
           </a>
 
           <nav className="nav-links" aria-label="Main">
-            <a href="#playground" className="nav-link" onClick={(e) => { e.preventDefault(); goPlayground() }}>Playground</a>
             <a className="nav-link" {...link('docs')}>Docs</a>
             <a className="nav-link" {...link('changelog')}>Changelog</a>
             <a className="star-btn" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
@@ -131,7 +120,6 @@ function App() {
 
         {menuOpen && (
           <nav className="mobile-menu" aria-label="Mobile">
-            <a href="#playground" onClick={(e) => { e.preventDefault(); goPlayground() }}>Playground</a>
             <a {...link('docs')}>Docs</a>
             <a {...link('changelog')}>Changelog</a>
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer"><GithubIcon /> Star on GitHub</a>

@@ -509,7 +509,7 @@ const notificationPresets = createNotificationPresets({
   dismiss: (id) => dismissGooeyToast(id),
   update: updateGooeyToast,
   // update() minus the announcement, so a countdown isn't read out every second.
-  setTitleQuietly: (id, title) => _toastUpdateListeners.get(id)?.({ title }),
+  updateQuietly: (id, opts) => _toastUpdateListeners.get(id)?.(opts),
 })
 
 export const gooeyToast = Object.assign(

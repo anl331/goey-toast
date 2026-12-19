@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type {
   GooeyToastOptions,
   GooeyToastType,
@@ -24,8 +24,8 @@ export interface PresetApi {
   show: (title: string, type: GooeyToastType, options: GooeyToastOptions) => Id
   dismiss: (id: Id) => void
   update: (id: Id, options: GooeyToastUpdateOptions) => void
-  /** Change the title without a screen reader announcement (for countdowns). */
-  setTitleQuietly: (id: Id, title: string) => void
+  /** update() without the screen reader announcement (for countdowns). */
+  updateQuietly: (id: Id, options: GooeyToastUpdateOptions) => void
 }
 
 // Stays open until a button, swipe or dismiss() closes it.
@@ -235,7 +235,7 @@ export function AppUpdateBody({ o, done }: { o: GooeyAppUpdateOptions; done: Don
       <div className="gooey-presetButtons">
         <Button variant="primary" onClick={done(o.onRestart)}>Restart now</Button>
         {o.onLater && <Button variant="ghost" onClick={done(o.onLater)}>Later</Button>}
-        {o.size && <span className="gooey-presetMono gooey-presetMuted gooey-presetEnd">{o.size}</span>}
+        {o.detail && <span className="gooey-presetMono gooey-presetMuted gooey-presetEnd">{o.detail}</span>}
       </div>
     </div>
   )
@@ -288,47 +288,99 @@ export function PaymentBody({ o, done }: { o: GooeyPaymentOptions; done: Done })
   )
 }
 
-// Confetti burst from the open card's upper-right corner (mirrored for
-// right-side toasts in CSS). Each piece arcs up to (x, y), then falls by `fall`
-// while drifting on, spinning to r deg and fading. Plays once on mount.
-type Piece = [x: number, y: number, fall: number, r: number, color: string, kind: 'dot' | 'bar' | 'squiggle', delay: number]
-const GOLD = '#D69E2E', GOLD_LIGHT = '#F3CF7A', GREEN = '#1F9D55', PURPLE = '#7C3AED', INFO = '#2563EB'
+// Confetti shoots up from behind the card's top edge in the "shoulder" (the
+// body's top edge beside the title tab, a third of the way from the tab to the
+// far edge), then rains down in front of the card. Each piece is drawn twice
+// with the same flight: a back copy clipped to the space above the shoulder
+// line (so it seems to come from behind the card) that hides at the peak, and
+// a front copy that takes over at the peak and falls over the card.
+// A piece peaks at (jx * dir, jy), then falls by `fall` while drifting on,
+// spinning to r deg and fading. dir is +1 with the tab on the left, -1 mirrored.
+type Piece = [jx: number, jy: number, fall: number, r: number, slot: number, kind: 'dot' | 'bar' | 'squiggle', delay: number]
+// Palette slot 1-5 per piece; the colours live in CSS (--gooey-confetti-1..5).
+// Peaks stay within 52px above the shoulder line (34px into the card), so a
+// toast 24px from the top of the screen keeps them on screen.
 const CONFETTI_PIECES: Piece[] = [
-  // Peaks stay within ~68px above the origin, which sits 54px into the card,
-  // so a toast 24px from the top edge keeps its confetti on screen.
-  [-38, -42, 60, 200, GOLD, 'bar', 0],
-  [-16, -58, 70, -160, GREEN, 'dot', 20],
-  [6, -66, 64, 240, PURPLE, 'squiggle', 40],
-  [24, -52, 72, -220, GOLD_LIGHT, 'dot', 10],
-  [40, -68, 80, 300, INFO, 'bar', 60],
-  [52, -42, 66, -180, GOLD, 'dot', 30],
-  [66, -60, 76, 260, GREEN, 'squiggle', 80],
-  [78, -32, 58, -240, PURPLE, 'bar', 50],
-  [90, -50, 70, 200, GOLD, 'dot', 100],
-  [104, -64, 84, -300, INFO, 'dot', 70],
-  [112, -28, 54, 220, GREEN, 'bar', 120],
-  [-26, -24, 48, -140, PURPLE, 'dot', 90],
-  [30, -30, 52, 180, GOLD_LIGHT, 'bar', 110],
-  [124, -46, 74, -200, GOLD, 'squiggle', 40],
+  [-34, -30, 70, 220, 1, 'bar', 0],
+  [-18, -46, 88, -180, 2, 'dot', 20],
+  [-4, -40, 84, 260, 3, 'squiggle', 40],
+  [8, -52, 96, -220, 5, 'dot', 10],
+  [20, -36, 78, 300, 4, 'bar', 60],
+  [30, -50, 100, -160, 1, 'dot', 30],
+  [42, -28, 72, 200, 2, 'bar', 80],
+  [52, -46, 92, -260, 3, 'dot', 50],
+  [64, -34, 80, 240, 1, 'squiggle', 100],
+  [74, -24, 64, -300, 4, 'dot', 70],
+  [-26, -20, 56, 180, 2, 'dot', 90],
+  [14, -24, 62, -200, 5, 'bar', 110],
+  [36, -42, 88, 140, 3, 'bar', 40],
+  [58, -52, 98, -140, 1, 'dot', 120],
+  [-8, -30, 74, 220, 4, 'dot', 60],
 ]
 const SQUIGGLE = (
   <svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
     <path d="M1 4.2C2.2 1.6 3.4 1.6 4.4 3.4S6.8 5.2 9 1.8" />
   </svg>
 )
-const CONFETTI = (
-  <span className="gooey-confetti" aria-hidden>
-    {CONFETTI_PIECES.map(([x, y, fall, r, c, kind, d], i) => (
-      <span
-        key={i}
-        className={`gooey-confettiPiece gooey-confetti-${kind}`}
-        style={{ '--x': `${x}px`, '--y': `${y}px`, '--fall': `${fall}px`, '--r': `${r}deg`, '--d': `${d}ms`, color: c } as CSSProperties}
-      >
-        {kind === 'squiggle' && SQUIGGLE}
-      </span>
-    ))}
-  </span>
-)
+// Bursts already played, by options object, so a hover re-expand (which
+// remounts the body) doesn't replay it.
+const playedConfetti = new WeakSet<object>()
+
+/** One colour for all, a list to cycle, or the themeable default palette slot. */
+function pieceColor(colors: string | string[] | boolean | undefined, slot: number, i: number) {
+  if (typeof colors === 'string') return colors
+  if (Array.isArray(colors) && colors.length) return colors[i % colors.length]
+  return `var(--gooey-confetti-${slot}, var(--_gooey-confetti-${slot}))`
+}
+
+function Confetti({ once, colors }: { once: object; colors?: string | string[] | boolean }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [play] = useState(() => !playedConfetti.has(once))
+  useLayoutEffect(() => {
+    if (!play) return
+    playedConfetti.add(once)
+    const el = ref.current
+    const content = el?.closest('.gooey-content') as HTMLElement | null
+    const header = content?.querySelector('.gooey-header')
+    if (!el || !content || !header) return
+    // Positions are relative to .gooey-content (the nearest positioned
+    // ancestor). Its layout width is the card's final width (the morph locks it
+    // while it runs). The tab edge is the header plus the pill's side padding;
+    // the shoulder line is the pill's bottom (header top inset on both sides).
+    const c = content.getBoundingClientRect()
+    const h = header.getBoundingClientRect()
+    const w = content.offsetWidth
+    const tabOnLeft = h.left + h.width / 2 < c.left + w / 2
+    const padX = tabOnLeft ? h.left - c.left : c.left + w - h.right
+    const tabEdge = tabOnLeft ? h.right - c.left + padX : h.left - c.left - padX
+    const x = tabOnLeft ? tabEdge + (w - tabEdge) / 3 : tabEdge - tabEdge / 3
+    const y = h.bottom - c.top + (h.top - c.top)
+    el.style.left = `${Math.round(x)}px`
+    el.style.top = `${Math.round(y)}px`
+    el.style.setProperty('--dir', tabOnLeft ? '1' : '-1')
+    // The back layer's clip box starts at the tab edge, so a rising piece
+    // never draws over the tab; it reaches 180px past the origin the other way.
+    const toTab = Math.round(Math.abs(x - tabEdge))
+    el.style.setProperty('--_back-l', `${tabOnLeft ? toTab : 180}px`)
+    el.style.setProperty('--_back-w', `${toTab + 180}px`)
+  }, [play, once])
+  if (!play) return null
+  const pieces = (layer: 'back' | 'front') => CONFETTI_PIECES.map(([jx, jy, fall, r, slot, kind, d], i) => (
+    <span
+      key={i}
+      className={`gooey-confettiPiece gooey-confetti-${kind} gooey-confetti-${layer}`}
+      style={{ '--jx': `${jx}px`, '--jy': `${jy}px`, '--fall': `${fall}px`, '--r': `${r}deg`, '--d': `${d}ms`, '--c': pieceColor(colors, slot, i) } as CSSProperties}
+    >
+      {kind === 'squiggle' && SQUIGGLE}
+    </span>
+  ))
+  return (
+    <span ref={ref} className="gooey-confetti" aria-hidden>
+      <span className="gooey-confettiBack"><span className="gooey-confettiOrigin">{pieces('back')}</span></span>
+      <span className="gooey-confettiFront">{pieces('front')}</span>
+    </span>
+  )
+}
 
 export function AchievementBody({ o }: { o: GooeyAchievementOptions }) {
   const days = o.days ?? []
@@ -337,7 +389,7 @@ export function AchievementBody({ o }: { o: GooeyAchievementOptions }) {
   const dayAt = (i: number) => new Date(Date.now() - (days.length - 1 - i) * 86_400_000)
   return (
     <div className="gooey-preset gooey-preset-achievement">
-      {CONFETTI}
+      {o.confetti !== false && <Confetti once={o} colors={o.confetti} />}
       {(o.badge !== undefined || o.text) && (
         <div className="gooey-presetRow gooey-presetRow-start">
           {o.badge !== undefined && <span className="gooey-badge" aria-hidden>{o.badge}</span>}
@@ -474,11 +526,12 @@ export function createNotificationPresets(api: PresetApi) {
   const connection = Object.assign(
     (o: GooeyConnectionOptions = {}) => {
       const id = o.id ?? newId()
-      const base = o.title ?? "You're offline"
-      const titleFor = (s: number) => (s > 0 ? `${base} · retry in ${s}s` : base)
+      // The countdown sits in titleMeta ("retry in 3s"), cleared at 0.
+      const metaFor = (s: number) => (s > 0 ? `retry in ${s}s` : '')
       let left = o.retryIn ?? 0
-      api.show(titleFor(left), 'warning', {
+      api.show(o.title ?? "You're offline", 'warning', {
         id,
+        titleMeta: metaFor(left) || undefined,
         icon: <Dot tone="muted"><WifiIcon off /></Dot>,
         // The pill waits for connection.online() or dismiss().
         duration: Infinity,
@@ -489,7 +542,7 @@ export function createNotificationPresets(api: PresetApi) {
       if (left > 0) {
         countdowns.set(id, setInterval(() => {
           left -= 1
-          api.setTitleQuietly(id, titleFor(left))
+          api.updateQuietly(id, { titleMeta: metaFor(left) })
           if (left <= 0) stopCountdown(id)
         }, 1000))
       }
@@ -501,6 +554,7 @@ export function createNotificationPresets(api: PresetApi) {
         stopCountdown(id)
         api.update(id, {
           title: o.title ?? 'Back online',
+          titleMeta: '',
           type: 'success',
           icon: <Dot tone="success"><WifiIcon /></Dot>,
           description: <OnlineBody synced={o.synced} />,

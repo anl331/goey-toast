@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Notification presets, each a `gooeyToast` method that returns the toast id: `message` (avatar, 2-line preview, Reply / Mark read), `call` (avatar stack with "+N", live m:ss timer, Join / Decline), `share` (file chip with Open), `connection` (offline pill with an optional retry countdown; `connection.online(id, { synced })` flips it to "Back online"), `appUpdate` (release notes, Restart now / Later; called `appUpdate` because `update` already exists), `permission` (two equal buttons), `payment` (big amount with muted cents, dashed receipt row), `achievement` (gold badge, 7 day dots with today ringed, a one-shot confetti burst from the card's corner) and `steps` (n/m count, 6px bar, struck-through done steps, "start →" on the current one). Buttons close the toast after their callback. `call` and `permission` stay open until acted on; `message`, `share` and `appUpdate` stay 8s; the rest use the normal timer. `call`, `share`, `appUpdate` and `steps` show no countdown bar. Override with `duration` (ms, or `Infinity`). Option types (`GooeyMessageOptions`, ...) are exported
-- `titleMeta` option: a small muted label right after the title in the header (e.g. `"v2.4"`), part of the pill; it never shrinks, a long title ellipsizes first. Settable via `gooeyToast.update(id, { titleMeta })` and included in the screen reader announcement. `appUpdate` uses it for the version
+- Notification presets, each a `gooeyToast` method that returns the toast id: `message` (avatar, 2-line preview, Reply / Mark read), `call` (avatar stack with "+N", live m:ss timer, Join / Decline), `share` (file chip with Open), `connection` (offline pill with an optional "retry in Ns" countdown in its `titleMeta`, updated without re-announcing; `connection.online(id, { synced })` flips it to "Back online"), `appUpdate` (release notes, an optional `detail` footer line such as "18 MB · takes about a minute", Restart now / Later; called `appUpdate` because `update` already exists), `permission` (two equal buttons), `payment` (big amount with muted cents, dashed receipt row), `achievement` (gold badge, 7 day dots with today ringed, a one-shot confetti burst from the card's shoulder) and `steps` (n/m count, 6px bar, struck-through done steps, "start →" on the current one). Buttons close the toast after their callback. `call` and `permission` stay open until acted on; `message`, `share` and `appUpdate` stay 8s; the rest use the normal timer. `call`, `share`, `appUpdate` and `steps` show no countdown bar. Override with `duration` (ms, or `Infinity`). Option types (`GooeyMessageOptions`, ...) are exported
+- `titleMeta` option: a small label right after the title in the header (e.g. `"v2.4"`), in the toast's type colour (override with `--gooey-title-meta`) and 10px from the title, part of the pill; it never shrinks, a long title ellipsizes first. Settable via `gooeyToast.update(id, { titleMeta })` and included in the screen reader announcement. `appUpdate` uses it for the version
+- `achievement` confetti shoots up from behind the card's top edge in the shoulder beside the title (mirrored for right-side toasts) as the card opens, then rains down in front of the card. No badge needed. It plays once and not under reduced motion. `confetti` option: `true` (default palette, themeable via `--gooey-confetti-1`..`5`), one colour string, an array of colours to cycle, or `false` for none
 
 ### Changed
 
@@ -23,7 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Even 16px padding inside the expanded body (it was 10px at the sides)
 - Collapsed stack is a "candy deck": toasts behind the front one show only their shape, tinted one step deeper per layer, back layers take the front toast's width so the deck narrows evenly toward the back, and the front toast shows a "+N" count of the toasts behind it; hovering the stack brings their content back
 - New `elevated` prop on `GooeyToaster`, on by default: a soft white-to-cream sheen, deeper layered shadow, beveled icon dot and raised buttons. Pass `elevated={false}` for the flat look
-- Default toasts now have a color too: a violet dot with a solid white bell (`--gooey-title-default`)
+- Default toasts get a neutral gray dot with a solid white bell (`--gooey-title-default`), so they read as "no type" next to the colored ones
+- Long titles truncate with "…" instead of stretching the pill: the title row is capped at `min(300px, 100vw - 96px)`; `titleMeta` stays visible
+- The open card is always at least 64px wider than the pill, so a long title still leaves room for the goo neck
+- The close is a spring with the same squash-and-rebound as the open, anchored at the edge the toast lands on (bottom positions squash into the bottom edge); the title and icon bounce with it
 - Warning toasts use a brighter yellow dot with a small ink triangle and "!" inside, so the glyph keeps its contrast
 - Liquid upload progress: `gooeyToast.update(id, { progress })` (0–1) on a promise toast fills the pill with liquid and shows a percentage
 - The deck peeks upward at every position (top positions used to peek down), with small 6px layers at the top so it never jams against the screen edge
@@ -32,6 +36,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Dark-mode action buttons failed contrast (for example `#42A5F5` on `#0D47A1`, about 3.3:1)
+- Hovering an expanded stack could overlap cards: toasts behind the front one were measured while scaled down in the deck. Heights now ignore transforms, so cards sit an even 14px apart
+- Collapsed pills with a text icon (avatar initials, a "$") sat up to 4px below center; the icon and title are now centered in every pill
+- When a card turned back into a pill, its timestamp briefly showed outside the pill; it now fades in once the pill has room
+- The title could stay slightly shrunk after a card turned back into a pill without closing
+- Bottom-position toasts jumped when they closed; they now shrink with the blob
+- `displayDuration: Infinity` closed the toast immediately; it now stays open
+- The "+N" deck count could sit outside the pill next to a timestamp
 
 - Screen readers announced each toast more than once: the toast element and Sonner's `<section>` were both live regions on top of the `GooeyToaster` announcer. The toast no longer sets `role` / `aria-live`, and `GooeyToaster` sets Sonner's section to `aria-live="off"`; the announcer is the single source
 - Close button: always visible on touch screens (it only appeared on hover), a 28px hit area around the 20px button, and a visible `:focus-visible` outline in place of a faint shadow

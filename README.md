@@ -187,7 +187,7 @@ Options passed as the second argument to `gooeyToast()` and type-specific method
 | `spring`      | `boolean`            | Enable spring/bounce animations (default `true`) |
 | `bounce`      | `number`             | Spring intensity from `0.05` (subtle) to `0.8` (dramatic), default `0.4` |
 | `showTimestamp` | `boolean`         | Show/hide timestamp in toast header/body (default `true`) |
-| `titleMeta`   | `string`             | Small muted label right after the title, e.g. `"v2.4"`; long titles ellipsize first. Settable via `update()` |
+| `titleMeta`   | `string`             | Small label right after the title, e.g. `"v2.4"`, in the type colour (`--gooey-title-meta` overrides); long titles ellipsize first. Settable via `update()` |
 | `showProgress`| `boolean`            | Show countdown progress bar (default: global setting, `true`) |
 | `sound`       | `boolean \| string \| Record` | Override the global `sound` setting for this toast |
 | `onDismiss`   | `(id) => void`       | Called when toast is dismissed (any reason)       |
@@ -296,13 +296,16 @@ Ready-made toasts for common notifications. Each returns the toast id, and each 
 gooeyToast.message({ from: 'Maya Chen', text: 'Can we push the review to 3:30?', time: '2m', onReply, onMarkRead })
 gooeyToast.call({ title: 'Design sync', people: [{ name: 'Ana' }, { name: 'Leo' }, { name: 'Sam' }, { name: 'Kim' }], live: startedAt, onJoin, onDecline })
 gooeyToast.share({ from: 'Ana', note: 'Notes inside.', file: { name: 'Q3 report.pdf', size: '2.4 MB', meta: '12 pages' }, onOpen })
-const id = gooeyToast.connection({ retryIn: 4 }); /* later */ gooeyToast.connection.online(id, { synced: 3 })
-gooeyToast.appUpdate({ version: '2.4', notes: ['Faster sync', 'Dark mode', '12 bug fixes'], size: '18 MB', onRestart, onLater })
+const id = gooeyToast.connection({ retryIn: 4 }) // "You're offline", titleMeta counts "retry in 4s" down quietly
+gooeyToast.connection.online(id, { synced: 3 }) // later: "Back online"
+gooeyToast.appUpdate({ version: '2.4', notes: ['Faster sync', 'Dark mode', '12 bug fixes'], detail: '18 MB · takes about a minute', onRestart, onLater })
 gooeyToast.permission({ title: 'Turn on notifications', text: 'Get a ping when you are mentioned.', onAllow, onDeny })
 gooeyToast.payment({ amount: 1240, currency: 'USD', from: 'Northwind Studio', receipt: { id: 'INV-2041', method: 'Visa ••4242', href: '/receipts/2041' } })
 gooeyToast.achievement({ title: '7-day streak', text: 'You wrote every day this week.', badge: 7, days: [true, true, true, true, true, true, true], best: 12 })
 gooeyToast.steps({ title: 'Set up workspace', steps: [{ label: 'Create your account', done: true }, { label: 'Invite your team' }], onStart: (i) => {} })
 ```
+
+`achievement` shoots confetti up from behind the card's top edge, beside the title, as the card opens; it falls back down in front of the card (once; skipped under reduced motion; no badge needed). `confetti: '#ff0066'` makes every piece one colour, an array cycles through the colours you give it, and `confetti: false` turns it off. The default palette reads `--gooey-confetti-1` to `--gooey-confetti-5`, so a theme can override it.
 
 `appUpdate` is not called `update` because `gooeyToast.update(id, options)` already exists; it shows the version next to the title via `titleMeta`. Option types (`GooeyMessageOptions`, `GooeyCallOptions`, ...) are exported.
 

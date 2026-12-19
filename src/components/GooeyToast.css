@@ -259,6 +259,9 @@
 .gooey-wrapper {
   pointer-events: auto;
   cursor: default;
+  /* Clicking, dragging or swiping a toast never selects its text. */
+  -webkit-user-select: none;
+  user-select: none;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   position: relative;
   width: fit-content;
@@ -360,20 +363,45 @@
 .gooey-titleInfo { color: var(--gooey-title-info, var(--_gooey-title-info)); }
 .gooey-titleLoading { color: var(--gooey-title-loading, var(--_gooey-title-loading)); }
 
-/* titleMeta ("v2.4"): reads as attached to the title. The header gap (8px)
-   plus the title's 4px right padding would leave 12px; pull it back to ~6px.
-   It never shrinks; a long title ellipsizes before it. */
+/* titleMeta ("v2.4"): sits 10px after the title, the same as the pill's side
+   padding (header gap 8px + the title's 4px right padding - 2px). It never
+   shrinks; a long title ellipsizes before it. It takes the toast's type
+   colour (the icon dot's), in a shade that holds up as 12px text; override
+   with --gooey-title-meta. */
 .gooey-titleMeta {
   flex-shrink: 0;
-  margin-left: -8px;
-  padding: 0 0 2px 2px;
+  margin-left: -2px;
+  padding: 0 0 2px 0;
   font-size: 12px;
   font-weight: 400;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--gooey-timestamp, var(--_gooey-timestamp));
+  color: var(--gooey-title-meta, var(--_gooey-meta));
 }
+.gooey-wrapper {
+  /* Light: success and warning dots are too light for small text, so the
+     deeper shades (the action fills) carry it. */
+  --_gooey-meta-default: var(--gooey-title-default, var(--_gooey-title-default));
+  --_gooey-meta-success: #16794A;
+  --_gooey-meta-error: var(--gooey-title-error, var(--_gooey-title-error));
+  --_gooey-meta-warning: #94600F;
+  --_gooey-meta-info: var(--gooey-title-info, var(--_gooey-title-info));
+  --_gooey-meta-loading: var(--gooey-title-loading, var(--_gooey-title-loading));
+}
+.gooey-wrapper[data-theme="dark"] {
+  --_gooey-meta-error: #F47067;
+  --_gooey-meta-success: var(--gooey-title-success, var(--_gooey-title-success));
+  --_gooey-meta-warning: var(--gooey-title-warning, var(--_gooey-title-warning));
+}
+.gooey-titleDefault { --_gooey-meta: var(--_gooey-meta-default); }
+.gooey-titleSuccess { --_gooey-meta: var(--_gooey-meta-success); }
+.gooey-titleError { --_gooey-meta: var(--_gooey-meta-error); }
+.gooey-titleWarning { --_gooey-meta: var(--_gooey-meta-warning); }
+.gooey-titleInfo { --_gooey-meta: var(--_gooey-meta-info); }
+.gooey-titleLoading { --_gooey-meta: var(--_gooey-meta-loading); }
+/* A preset's muted dot (offline) means the meta is muted too */
+.gooey-header:has(.gooey-presetDot-muted) { --_gooey-meta: var(--gooey-timestamp, var(--_gooey-timestamp)); }
 
 .gooey-timestamp {
   font-size: 12px;
@@ -965,27 +993,41 @@
 }
 
 /* Achievement */
-/* Confetti burst: sprays from the body panel's upper-right corner, plays once
-   when the toast mounts and ends invisible. Not tied to the morph;
-   absolutely positioned with transform/opacity only, so it never touches
-   layout or measurement. The description clips overflow; this body lets the
-   pieces out (the morph still clips the content while it runs). */
-.gooey-preset-achievement { position: relative; }
 .gooey-description:has(.gooey-preset-achievement) { overflow: visible; }
+/* Default palette; override with --gooey-confetti-1..5 (or the `confetti` option) */
+.gooey-wrapper {
+  --_gooey-confetti-1: #D69E2E;
+  --_gooey-confetti-2: #1F9D55;
+  --_gooey-confetti-3: #7C3AED;
+  --_gooey-confetti-4: #2563EB;
+  --_gooey-confetti-5: #F3CF7A;
+}
+/* Confetti: shoots up from behind the card's top edge in the shoulder beside
+   the title tab, then rains down in front of the card. The JS places
+   .gooey-confetti on the shoulder line and sets --dir (1, or -1 mirrored for a
+   tab on the right). Every piece has two copies on the same flight:
+   - back: inside a box that ends at the shoulder line with overflow hidden, so
+     it appears from behind the edge; it hides at the peak.
+   - front: unclipped, shows from the peak on and falls over the card.
+   It starts as the card finishes opening and plays once. Absolutely
+   positioned, transform/opacity only: no effect on layout or measurement.
+   The description clips overflow; the achievement body lets it out. */
 .gooey-confetti {
   position: absolute;
-  right: 6px;
-  top: 8px;
   width: 0;
   height: 0;
   pointer-events: none;
 }
-/* Right-side toasts: spray from the upper-left corner, away from the screen edge */
-[data-sonner-toast][data-x-position="right"] .gooey-confetti {
-  right: auto;
-  left: 6px;
-  transform: scaleX(-1);
+.gooey-confettiBack {
+  position: absolute;
+  left: calc(-1 * var(--_back-l, 180px));
+  top: -160px;
+  width: var(--_back-w, 360px);
+  height: 160px;
+  overflow: hidden;
 }
+.gooey-confettiOrigin { position: absolute; left: var(--_back-l, 180px); top: 160px; }
+.gooey-confettiFront { position: absolute; left: 0; top: 0; }
 .gooey-confettiPiece {
   position: absolute;
   left: -2.5px;
@@ -993,20 +1035,35 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
+  color: var(--c, var(--_gooey-confetti-1));
   background: currentColor;
   opacity: 0;
-  animation: gooey-confetti-pop 900ms linear calc(320ms + var(--d, 0ms)) both;
+  /* ~240ms after the body mounts is when the open morph lands */
+  --_delay: calc(240ms + var(--d, 0ms));
 }
+.gooey-confetti-back { animation: gooey-confetti-fly 900ms linear var(--_delay) both, gooey-confetti-back 900ms linear var(--_delay) both; }
+.gooey-confetti-front { animation: gooey-confetti-fly 900ms linear var(--_delay) both, gooey-confetti-front 900ms linear var(--_delay) both; }
 .gooey-confetti-bar { width: 8px; height: 3px; top: -1.5px; border-radius: 1.5px; }
 .gooey-confetti-squiggle { width: 10px; height: 6px; top: -3px; left: -5px; border-radius: 0; background: none; line-height: 0; }
-@keyframes gooey-confetti-pop {
-  /* launch: fast out, easing into the top of the arc */
-  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.3); animation-timing-function: cubic-bezier(0.15, 0.7, 0.35, 1); }
-  8% { opacity: 1; }
-  40% { transform: translate(var(--x), var(--y)) rotate(calc(var(--r) * 0.4)) scale(1); animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.6); }
-  75% { opacity: 1; }
-  /* gravity: drift on, fall faster, spin, fade */
-  100% { opacity: 0; transform: translate(calc(var(--x) * 1.35), calc(var(--y) + var(--fall))) rotate(var(--r)) scale(0.85); }
+@keyframes gooey-confetti-fly {
+  /* from just below the shoulder line (hidden behind the card): fast up, easing into the peak */
+  0% { transform: translate(0, 8px) rotate(0deg) scale(0.5); animation-timing-function: cubic-bezier(0.15, 0.75, 0.35, 1); }
+  45% {
+    transform: translate(calc(var(--jx) * var(--dir, 1)), var(--jy)) rotate(calc(var(--r) * 0.4)) scale(1);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.6);
+  }
+  /* gravity: drift on, fall faster, spin */
+  100% { transform: translate(calc(var(--jx) * var(--dir, 1) * 1.25), calc(var(--jy) + var(--fall))) rotate(var(--r)) scale(0.85); }
+}
+/* the swap happens at the peak, where both copies sit in the same spot */
+@keyframes gooey-confetti-back {
+  0%, 44.9% { opacity: 1; }
+  45%, 100% { opacity: 0; }
+}
+@keyframes gooey-confetti-front {
+  0%, 44.9% { opacity: 0; }
+  45%, 80% { opacity: 1; }
+  100% { opacity: 0; }
 }
 .gooey-badge {
   display: flex;

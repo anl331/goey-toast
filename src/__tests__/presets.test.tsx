@@ -18,7 +18,7 @@ function setup() {
     show: vi.fn((title, type, options) => { shown.push({ title, type, options }); return options.id! }),
     dismiss: vi.fn(),
     update: vi.fn(),
-    setTitleQuietly: vi.fn(),
+    updateQuietly: vi.fn(),
   } satisfies PresetApi
   const presets = createNotificationPresets(api)
   const body = () => render(shown[shown.length - 1].options.description as ReactElement)
@@ -98,16 +98,17 @@ describe('notification presets', () => {
     vi.useFakeTimers()
     const { api, presets, last } = setup()
     const id = presets.connection({ id: 'net', retryIn: 2 })
-    expect(last().title).toBe("You're offline · retry in 2s")
+    expect(last().title).toBe("You're offline")
+    expect(last().options.titleMeta).toBe('retry in 2s')
     expect(last().options.duration).toBe(Infinity)
     act(() => { vi.advanceTimersByTime(1000) })
-    expect(api.setTitleQuietly).toHaveBeenLastCalledWith('net', "You're offline · retry in 1s")
+    expect(api.updateQuietly).toHaveBeenLastCalledWith('net', { titleMeta: 'retry in 1s' })
     presets.connection.online(id, { synced: 3 })
-    expect(api.update).toHaveBeenCalledWith('net', expect.objectContaining({ title: 'Back online', type: 'success' }))
+    expect(api.update).toHaveBeenCalledWith('net', expect.objectContaining({ title: 'Back online', titleMeta: '', type: 'success' }))
     render(api.update.mock.calls[0][1].description as ReactElement)
     expect(screen.getByText('3 offline changes synced')).toBeInTheDocument()
     act(() => { vi.advanceTimersByTime(5000) })
-    expect(api.setTitleQuietly).toHaveBeenCalledTimes(1)
+    expect(api.updateQuietly).toHaveBeenCalledTimes(1)
     vi.useRealTimers()
   })
 
@@ -115,14 +116,14 @@ describe('notification presets', () => {
     const { presets, body, last } = setup()
     const onRestart = vi.fn()
     const onLater = vi.fn()
-    presets.appUpdate({ version: '2.4', notes: ['Faster sync', '12 bug fixes'], size: '18 MB', onRestart, onLater })
+    presets.appUpdate({ version: '2.4', notes: ['Faster sync', '12 bug fixes'], detail: '18 MB · takes about a minute', onRestart, onLater })
     expect(last().title).toBe('Update available')
     expect(last().options.titleMeta).toBe('v2.4')
     expect(last().options.showProgress).toBe(false)
     body()
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
     expect(screen.queryByText(/v2\.4/)).toBeNull()
-    expect(screen.getByText('18 MB')).toBeInTheDocument()
+    expect(screen.getByText('18 MB · takes about a minute')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Restart now' }))
     fireEvent.click(screen.getByRole('button', { name: 'Later' }))
     expect(onRestart).toHaveBeenCalledOnce()
@@ -154,6 +155,37 @@ describe('notification presets', () => {
     expect(onClick).toHaveBeenCalledOnce()
   })
 
+  it('achievement confetti: default palette, one colour, a list, or off', () => {
+    const { presets, body } = setup()
+    const pieces = () => [...document.querySelectorAll<HTMLElement>('.gooey-confettiPiece')].map(e => e.style.getPropertyValue('--c'))
+
+    presets.achievement({ title: 't', badge: 1 })
+    let r = body()
+    expect(pieces()[0]).toBe('var(--gooey-confetti-1, var(--_gooey-confetti-1))')
+    r.unmount()
+
+    presets.achievement({ title: 't', badge: 1, confetti: '#ff0066' })
+    r = body()
+    expect(new Set(pieces())).toEqual(new Set(['#ff0066']))
+    r.unmount()
+
+    presets.achievement({ title: 't', badge: 1, confetti: ['red', 'blue'] })
+    r = body()
+    expect(pieces().slice(0, 3)).toEqual(['red', 'blue', 'red'])
+    r.unmount()
+
+    presets.achievement({ title: 't', badge: 1, confetti: false })
+    r = body()
+    expect(document.querySelector('.gooey-confetti')).toBeNull()
+    expect(screen.getByText('1')).toBeInTheDocument()
+    r.unmount()
+
+    // No badge needed: it pops from the card's shoulder
+    presets.achievement({ title: 't', text: 'no badge' })
+    body()
+    expect(document.querySelector('.gooey-confetti')).not.toBeNull()
+  })
+
   it('achievement: badge, day dots and best', () => {
     const { presets, body } = setup()
     presets.achievement({ title: '7-day streak', text: 'Keep it going.', badge: 7, days: [true, true, false, true, true, true, true], best: 12 })
@@ -164,6 +196,12 @@ describe('notification presets', () => {
     expect(screen.getByText('best 12')).toBeInTheDocument()
     expect(container.querySelector('.gooey-confetti')).toHaveAttribute('aria-hidden', 'true')
     expect(container.querySelectorAll('.gooey-confetti-squiggle').length).toBeGreaterThan(0)
+    // A back copy (clipped, behind the card edge) and a front copy per piece;
+    // only once: a remounted body (hover re-expand) skips it
+    const back = container.querySelectorAll('.gooey-confettiBack .gooey-confetti-back').length
+    expect(back).toBeGreaterThan(0)
+    expect(container.querySelectorAll('.gooey-confettiFront .gooey-confetti-front')).toHaveLength(back)
+    expect(body().container.querySelector('.gooey-confetti')).toBeNull()
   })
 
   it('steps: count, progress bar, done and current step with start', () => {

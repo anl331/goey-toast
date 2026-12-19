@@ -216,8 +216,8 @@ export interface GooeyConnectionOnlineOptions {
 export interface GooeyAppUpdateOptions extends GooeyPresetBaseOptions {
   version: string
   notes: string[]
-  /** e.g. "18 MB" */
-  size?: string
+  /** Short line under the notes, e.g. download size or how long it takes ("18 MB · takes about a minute"). */
+  detail?: string
   /** Defaults to "Update available". */
   title?: string
   onRestart: () => void
@@ -260,6 +260,13 @@ export interface GooeyAchievementOptions extends GooeyPresetBaseOptions {
   /** Last 7 days, oldest first; the last one is today (ringed). */
   days?: boolean[]
   best?: string | number
+  /**
+   * Confetti that shoots up from behind the card's top edge beside the title as the card opens.
+   * `true` or omitted: the default palette (CSS vars `--gooey-confetti-1`..`5`);
+   * a colour string: every piece that colour; an array: pieces cycle through it;
+   * `false`: no confetti.
+   */
+  confetti?: boolean | string | string[]
 }
 
 export interface GooeyStepsOptions extends GooeyPresetBaseOptions {

@@ -54,13 +54,13 @@ function useSlidingPill(active: unknown) {
 
 const Pill = () => <span className="pill" aria-hidden="true" />
 
-function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+function Segmented<T extends string>({ value, options, onChange, label, big }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string; big?: boolean }) {
   const ref = useSlidingPill(value)
   return (
-    <div ref={ref} className="seg" role="radiogroup" aria-label={label}>
+    <div ref={ref} className={big ? 'tabs tabs--fit' : 'seg'} role="radiogroup" aria-label={label}>
       <Pill />
       {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className="seg-btn" data-active={value === o.value} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className={big ? 'tab' : 'seg-btn'} data-active={value === o.value} onClick={() => onChange(o.value)}>
           {o.label}
         </button>
       ))}
@@ -579,9 +579,10 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
               value={toastTarget}
               onChange={setToastTarget}
               options={[{ value: 'preview', label: 'In preview' }, { value: 'page', label: 'On page' }]}
+              big
             />
             <span className="sr-only" aria-live="polite">{codeCopy.copied ? 'Copied to clipboard' : ''}</span>
-            <button type="button" className="fire-btn" onClick={() => fireBuilderToast(b)}>
+            <button type="button" className="chip" data-active="true" onClick={() => fireBuilderToast(b)}>
               Fire toast
             </button>
           </div>

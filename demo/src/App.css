@@ -1340,6 +1340,12 @@ body {
 }
 
 .tabs { --pill-pad: 3px; --pill-radius: 9px; }
+
+/* Same control sized to its labels (Play toasts, under the preview). */
+.tabs--fit .tab {
+  flex: 0 0 auto;
+  padding-inline: 16px;
+}
 .seg { --pill-pad: 2px; --pill-radius: 6px; }
 
 [data-pill-ready] > .pill::before {
@@ -1906,29 +1912,6 @@ body {
     position: static;
     align-self: stretch;
   }
-}
-
-.fire-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--chip-on-bg);
-  color: var(--chip-on-fg);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 16px;
-  transition: transform 0.12s ease;
-}
-
-.fire-btn:hover {
-  transform: translateY(-1px);
-}
-
-.fire-btn:active {
-  transform: scale(0.96);
 }
 
 /* ==========================================================================

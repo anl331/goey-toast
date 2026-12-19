@@ -89,6 +89,7 @@ function App() {
           </a>
 
           <nav className="nav-links" aria-label="Main">
+            {page !== 'home' && <a className="nav-link" {...link('home')}>Home</a>}
             <a className="nav-link" {...link('docs')}>Docs</a>
             <a className="nav-link" {...link('changelog')}>Changelog</a>
             <a className="star-btn" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
@@ -120,6 +121,7 @@ function App() {
 
         {menuOpen && (
           <nav className="mobile-menu" aria-label="Mobile">
+            {page !== 'home' && <a {...link('home')}>Home</a>}
             <a {...link('docs')}>Docs</a>
             <a {...link('changelog')}>Changelog</a>
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer"><GithubIcon /> Star on GitHub</a>

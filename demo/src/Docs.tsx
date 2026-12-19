@@ -32,9 +32,26 @@ function Try({ children }: { children: ReactNode }) {
   return <div className="try-btns">{children}</div>
 }
 
-function H3({ id, children }: { id: string; children: ReactNode }) {
-  return <h3 id={id} className="doc-h3">{children}</h3>
+/** "New in 1.0" marker: real text, so it doesn't rely on colour. */
+function New() {
+  return <span className="new-badge">New</span>
 }
+
+function H3({ id, children, isNew }: { id: string; children: ReactNode; isNew?: boolean }) {
+  return (
+    <h3 id={id} className="doc-h3" data-new={isNew || undefined}>
+      <span className="doc-h3-text">{children}</span>
+      {isNew && <New />}
+    </h3>
+  )
+}
+
+/** A table cell name with the marker after it. */
+const fresh = (name: string) => <>{name} <New /></>
+
+// Preset buttons below: the demo's spring, and callbacks that only close the toast.
+const DEMO_PRESET = { spring: DEMO_DEFAULTS.spring, bounce: DEMO_DEFAULTS.bounce }
+const noop = () => {}
 
 const PMS = [
   { id: 'npm', cmd: 'npm install goey-toast motion' },
@@ -72,6 +89,8 @@ interface Section {
   title: string
   lede?: ReactNode
   body: () => ReactNode
+  /** New in 1.0: marked in the heading, sidebar and rail. */
+  isNew?: boolean
 }
 
 const SECTIONS: Section[] = [
@@ -271,7 +290,7 @@ gooeyToast.success('Deployed', {
           <button type="button" onClick={() => gooeyToast.promise(failAfter(2000), { ...DEMO_DEFAULTS, loading: 'Saving...', success: 'Changes Saved', error: 'Something went wrong' })}>Promise + Error (pill)</button>
           <button type="button" onClick={() => gooeyToast.promise(sleep(2000), { ...DEMO_DEFAULTS, loading: 'Processing...', success: 'All done!', error: 'Failed', description: { success: 'Your data has been processed and saved successfully.' } })}>Promise + Success (expanded)</button>
         </Try>
-        <H3 id="upload-progress">Upload progress</H3>
+        <H3 id="upload-progress" isNew>Upload progress</H3>
         <p>
           Start a promise toast for the upload and keep its id. Feed it <Inline>gooeyToast.update(id, {'{ progress }'})</Inline> with a number from 0 to 1: while the toast is loading, a mint liquid fills the pill from left to right and the percentage shows after the title. When the promise settles, the liquid drains away and the toast turns into success or error as usual. The playground's “Upload progress” example does exactly this.
         </p>
@@ -287,6 +306,110 @@ gooeyToast.success('Deployed', {
 upload.onProgress((fraction) => {
   gooeyToast.update(id, { progress: fraction }) // 0–1
 })`} />
+      </>
+    ),
+  },
+  {
+    id: 'presets',
+    group: 'Toasts',
+    title: 'Notification presets',
+    isNew: true,
+    lede: <>Ready-made toasts for common notifications, one method each. Every method returns the toast id, and every button closes the toast after running its callback.</>,
+    body: () => (
+      <>
+        <p>
+          <Inline>call</Inline> and <Inline>permission</Inline> stay open until acted on; <Inline>message</Inline>, <Inline>share</Inline> and <Inline>appUpdate</Inline> stay 8s; the rest use the normal timer. <Inline>call</Inline>, <Inline>share</Inline>, <Inline>appUpdate</Inline> and <Inline>steps</Inline> show no countdown bar. Pass <Inline>duration</Inline> (ms, or <Inline>Infinity</Inline>) to change it. Avatars take an image URL or initials. Option types (<Inline>GooeyMessageOptions</Inline>, <Inline>GooeyCallOptions</Inline>, …) are exported.
+        </p>
+        <H3 id="preset-message" isNew>Message</H3>
+        <CodeBlock code={`gooeyToast.message({
+  from: 'Maya Chen',
+  text: 'Can we push the review to 3:30?',
+  time: '2m',
+  onReply,
+  onMarkRead,
+})`} />
+        <H3 id="preset-call" isNew>Call</H3>
+        <CodeBlock code={`gooeyToast.call({
+  title: 'Design sync',
+  people: [{ name: 'Ana' }, { name: 'Leo' }, { name: 'Sam' }, { name: 'Kim' }],
+  live: startedAt, // Date: shows a live m:ss timer
+  onJoin,
+  onDecline,
+})`} />
+        <H3 id="preset-share" isNew>Share</H3>
+        <CodeBlock code={`gooeyToast.share({
+  from: 'Ana',
+  note: 'Notes inside.',
+  file: { name: 'Q3 report.pdf', size: '2.4 MB', meta: '12 pages' },
+  onOpen,
+})`} />
+        <H3 id="preset-connection" isNew>Connection</H3>
+        <p>An offline pill with an optional retry countdown in its <Inline>titleMeta</Inline>; flip it to “Back online” when the connection returns.</p>
+        <CodeBlock code={`const id = gooeyToast.connection({ retryIn: 4 })
+// later
+gooeyToast.connection.online(id, { synced: 3 })`} />
+        <H3 id="preset-app-update" isNew>App update</H3>
+        <p>Called <Inline>appUpdate</Inline> because <Inline>gooeyToast.update(id, options)</Inline> already exists. The version shows next to the title via <Inline>titleMeta</Inline>.</p>
+        <CodeBlock code={`gooeyToast.appUpdate({
+  version: '2.4',
+  notes: ['Faster sync', 'Dark mode', '12 bug fixes'],
+  detail: '18 MB · takes about a minute',
+  onRestart,
+  onLater,
+})`} />
+        <H3 id="preset-permission" isNew>Permission</H3>
+        <CodeBlock code={`gooeyToast.permission({
+  title: 'Turn on notifications',
+  text: 'Get a ping when you are mentioned.',
+  onAllow,
+  onDeny,
+})`} />
+        <H3 id="preset-payment" isNew>Payment</H3>
+        <CodeBlock code={`gooeyToast.payment({
+  amount: 1240,
+  currency: 'USD',
+  from: 'Northwind Studio',
+  receipt: { id: 'INV-2041', method: 'Visa ••4242', href: '/receipts/2041' },
+})`} />
+        <H3 id="preset-achievement" isNew>Achievement &amp; confetti</H3>
+        <p>
+          Confetti pops from behind the badge as the card opens, once, and never under reduced motion. <Inline>confetti</Inline> takes <Inline>true</Inline> (the default palette, <Inline>--gooey-confetti-1</Inline> to <Inline>5</Inline>), one colour, an array of colours to cycle, or <Inline>false</Inline>.
+        </p>
+        <CodeBlock code={`gooeyToast.achievement({
+  title: '7-day streak',
+  text: 'You wrote every day this week.',
+  badge: 7,
+  days: [true, true, true, true, true, true, true],
+  best: 12,
+})
+
+gooeyToast.achievement({ title: 'Level up', confetti: ['#ff0066', '#ffd400'] })`} />
+        <H3 id="preset-steps" isNew>Steps</H3>
+        <CodeBlock code={`gooeyToast.steps({
+  title: 'Set up workspace',
+  steps: [
+    { label: 'Create your account', done: true },
+    { label: 'Invite your team' },
+  ],
+  onStart: (i) => {},
+})`} />
+        <Try>
+          <button type="button" onClick={() => gooeyToast.message({ ...DEMO_PRESET, from: 'Maya Chen', text: 'Can we push the review to 3:30?', time: '2m', onReply: noop })}>Message</button>
+          <button type="button" onClick={() => gooeyToast.call({ ...DEMO_PRESET, title: 'Design sync', people: [{ name: 'Ana Ruiz' }, { name: 'Leo Park' }, { name: 'Sam Rivera' }, { name: 'Kim Lee' }], live: new Date(Date.now() - 4 * 60_000), duration: 10_000, onJoin: noop, onDecline: noop })}>Call</button>
+          <button type="button" onClick={() => gooeyToast.share({ ...DEMO_PRESET, from: 'Ana', note: 'Notes inside.', file: { name: 'Q3 report.pdf', size: '2.4 MB', meta: '12 pages' }, onOpen: noop })}>Share</button>
+          <button type="button" onClick={() => { const id = gooeyToast.connection({ retryIn: 3 }); setTimeout(() => gooeyToast.connection.online(id, { synced: 3 }), 3600) }}>Offline → online</button>
+          <button type="button" onClick={() => gooeyToast.appUpdate({ ...DEMO_PRESET, version: '2.4', notes: ['Faster sync', 'Dark mode', '12 bug fixes'], detail: '18 MB · takes about a minute', onRestart: noop, onLater: noop })}>App update</button>
+          <button type="button" onClick={() => gooeyToast.permission({ ...DEMO_PRESET, title: 'Turn on notifications', text: 'Get a ping when you are mentioned.', duration: 10_000, onAllow: noop, onDeny: noop })}>Permission</button>
+          <button type="button" onClick={() => gooeyToast.payment({ ...DEMO_PRESET, amount: 1240, currency: 'USD', from: 'Northwind Studio', receipt: { id: 'INV-2041', method: 'Visa ••4242' } })}>Payment</button>
+          <button type="button" onClick={() => gooeyToast.achievement({ ...DEMO_PRESET, title: '7-day streak', text: 'You wrote every day this week.', badge: 7, days: [true, true, true, true, true, true, true], best: 12 })}>Achievement</button>
+          <button type="button" onClick={() => gooeyToast.steps({ ...DEMO_PRESET, title: 'Set up workspace', steps: [{ label: 'Create your account', done: true }, { label: 'Invite your team' }, { label: 'Connect a calendar' }], onStart: noop })}>Steps</button>
+        </Try>
+        <H3 id="title-meta" isNew>titleMeta</H3>
+        <p>
+          Any toast can carry a small muted label right after its title, inside the pill. It never shrinks: a long title ellipsizes first. Change it with <Inline>update()</Inline>; it's included in the screen reader announcement. Colour: <Inline>--gooey-title-meta</Inline>.
+        </p>
+        <CodeBlock code={`const id = gooeyToast.info('Syncing', { titleMeta: '3 of 12' })
+gooeyToast.update(id, { titleMeta: '7 of 12' })`} />
       </>
     ),
   },
@@ -358,7 +481,7 @@ gooeyToast.success('Saved', {
             ['preset', 'AnimationPresetName', '—', 'Named animation preset (smooth, bouncy, subtle, snappy)'],
             ['showTimestamp', 'boolean', 'true', 'Show/hide timestamp on all toasts globally'],
             ['closeButton', "boolean | 'top-left' | 'top-right'", 'false', 'Show close button on hover'],
-            ['elevated', 'boolean', 'true', 'Elevated finish (sheen, deeper shadow, beveled dot, raised buttons); false for flat'],
+            [fresh('elevated'), 'boolean', 'true', 'Elevated finish (sheen, deeper shadow, beveled dot, raised buttons); false for flat'],
             ['dir', "'ltr' | 'rtl'", "'ltr'", 'Layout direction'],
             ['sound', 'boolean | string | Record', 'true', 'true = built-in tone per type; string = audio file URL for every type; object = per-type URLs with an optional default fallback'],
             ['soundVolume', 'number', '0.4', 'Sound volume from 0 to 1'],
@@ -378,6 +501,7 @@ gooeyToast.success('Saved', {
           ['description', 'ReactNode', 'Body content (string or component)'],
           ['action', 'GooeyToastAction', 'Action button config'],
           ['icon', 'ReactNode', 'Custom icon override'],
+          [fresh('titleMeta'), 'string', <>Small muted label right after the title, inside the pill (e.g. <code>"v2.4"</code>). It never shrinks; a long title ellipsizes first. Settable via <code>update()</code></>],
           ['duration', 'number', 'Display duration in ms'],
           ['id', 'string | number', 'Unique toast identifier'],
           ['classNames', 'GooeyToastClassNames', 'CSS class overrides'],
@@ -433,6 +557,7 @@ gooeyToast.dismiss({ type: ['error', 'warning'] })`} />
   icon?: ReactNode | null
   showTimestamp?: boolean
   progress?: number // 0–1: liquid fill on a loading (promise) toast
+  titleMeta?: string // the small label after the title
 }
 
 // Update a toast in place
@@ -482,6 +607,7 @@ export function Toaster() {
     id: 'elevated',
     group: 'Styling',
     title: 'Elevated',
+    isNew: true,
     body: () => (
       <>
         <p>
@@ -512,15 +638,17 @@ export function Toaster() {
             ['--gooey-fill', 'Toast background (blob and close button)'],
             ['--gooey-border', 'Border color'],
             ['--gooey-border-width', 'Border width'],
-            ['--gooey-title-text', 'Title text'],
+            [fresh('--gooey-title-text'), 'Title text'],
             ['--gooey-title-{default,success,error,warning,info,loading}', 'Icon dot color per phase'],
             ['--gooey-description', 'Description text'],
             ['--gooey-timestamp', 'Timestamp text'],
             ['--gooey-action-{default,success,error,warning,info}-{bg,fg,bg-hover,bg-active}', 'Action button colors per phase'],
             ['--gooey-progress-{default,success,error,warning,info}', 'Progress bar color per phase'],
             ['--gooey-progress-track', 'Progress bar track'],
-            ['--gooey-liquid', 'Upload progress liquid color'],
+            [fresh('--gooey-liquid'), 'Upload progress liquid color'],
             ['--gooey-liquid-text', 'Upload progress percentage text'],
+            [fresh('--gooey-title-meta'), 'The titleMeta label (defaults to the type colour)'],
+            [fresh('--gooey-confetti-{1..5}'), 'Achievement confetti palette'],
             ['--gooey-close-fg', 'Close button icon color'],
           ]}
         />
@@ -702,7 +830,7 @@ const GROUPS: Section['group'][] = ['Start', 'Toasts', 'API', 'Styling']
 export function Docs() {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(SECTIONS[0].id)
-  const [subheads, setSubheads] = useState<{ id: string; text: string }[]>([])
+  const [subheads, setSubheads] = useState<{ id: string; text: string; isNew: boolean }[]>([])
   const [activeSub, setActiveSub] = useState<string | null>(null)
   const [navOpen, setNavOpen] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -747,7 +875,7 @@ export function Docs() {
       for (const h of heads) if (h.getBoundingClientRect().top <= LINE + 40) sub = h.id
       setActive(current)
       setSubheads((prev) => {
-        const next = heads.map((h) => ({ id: h.id, text: h.textContent ?? '' }))
+        const next = heads.map((h) => ({ id: h.id, text: (h.querySelector('.doc-h3-text') ?? h).textContent ?? '', isNew: h.hasAttribute('data-new') }))
         return prev.length === next.length && prev.every((p, i) => p.id === next[i].id) ? prev : next
       })
       setActiveSub(sub)
@@ -805,6 +933,7 @@ export function Docs() {
                       }}
                     >
                       {s.title}
+                      {s.isNew && <New />}
                     </a>
                   ))}
                 </div>
@@ -820,9 +949,9 @@ export function Docs() {
           <section key={s.id} id={s.id} className="doc-section" aria-labelledby={`${s.id}-title`}>
             <span className="eyebrow">{s.group}</span>
             {i === 0 ? (
-              <h1 id={`${s.id}-title`} className="doc-h1">{s.title}</h1>
+              <h1 id={`${s.id}-title`} className="doc-h1">{s.title}{s.isNew && <> <New /></>}</h1>
             ) : (
-              <h2 id={`${s.id}-title`} className="doc-h2">{s.title}</h2>
+              <h2 id={`${s.id}-title`} className="doc-h2">{s.title}{s.isNew && <> <New /></>}</h2>
             )}
             {s.lede && <p className="doc-lede">{s.lede}</p>}
             {s.body()}
@@ -832,10 +961,11 @@ export function Docs() {
 
       <aside className="docs-rail" aria-label="On this page">
         <span className="rail-title">On this page</span>
-        <a href="#/docs" className="rail-link rail-link--section" onClick={(e) => { e.preventDefault(); go(active) }}>{activeSection?.title}</a>
+        <a href="#/docs" className="rail-link rail-link--section" onClick={(e) => { e.preventDefault(); go(active) }}>{activeSection?.title}{activeSection?.isNew && <> <New /></>}</a>
         {subheads.map((h) => (
           <a key={h.id} href="#/docs" className="rail-link" data-active={activeSub === h.id} onClick={(e) => { e.preventDefault(); go(h.id) }}>
             {h.text}
+            {h.isNew && <New />}
           </a>
         ))}
       </aside>

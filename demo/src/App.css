@@ -2649,6 +2649,33 @@ body {
   color: var(--mint);
 }
 
+/* "New in 1.0" marker in the docs (headings, sidebar, rail, table rows):
+   the same mint chip as "Latest", sized the same wherever it sits. */
+.new-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--mint-wash);
+  color: var(--mint-deep);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 14px;
+  vertical-align: 0.2em;
+  white-space: nowrap;
+}
+
+:root[data-theme='dark'] .new-badge {
+  color: var(--mint);
+}
+
+.doc-h1 .new-badge,
+.doc-h2 .new-badge {
+  vertical-align: 0.45em;
+}
+
 .cl-main {
   display: flex;
   flex: 1 1 0%;
@@ -2748,7 +2775,11 @@ body {
 
 .clv--confetti {
   align-items: flex-start;
-  min-height: 210px; /* the open card, so nothing shifts as it opens */
+  /* The open card (140px, tab included) centred: equal space above the tab
+     and below the card, 52px each, which is also the confetti's headroom.
+     Fixed, so nothing shifts as the pill opens downward. */
+  padding-block: 52px;
+  min-height: 244px;
   cursor: default;
 }
 
@@ -2780,7 +2811,8 @@ body {
   }
 
   .clv--confetti {
-    min-height: 180px;
+    padding-block: 46px; /* the 0.86-zoomed card is 120px; 46px clears the confetti */
+    min-height: 212px;
   }
 }
 

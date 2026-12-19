@@ -6,12 +6,12 @@ const EVERY = 3500 // ms between words
 const MORPH = 640 // ms the goo filter is applied (it starts and ends as identity)
 
 const IDENTITY = '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0'
-const GOO = '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 14 -5'
+const GOO = '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -6'
 // Filter timeline (SMIL, so it can be paused/scrubbed like the CSS word
-// animations): identity → goo while the old word drips, hold, then a slow
-// resolve back to identity as the new word settles, so the letters firm up
+// animations): identity → goo as the words start to cross-dissolve, hold
+// while they merge, then a slow resolve back to identity, so the letters firm up
 // into the real font with no visible step.
-const KEY_TIMES = '0;0.15;0.45;1'
+const KEY_TIMES = '0;0.12;0.6;1'
 const SPLINES = '0.4 0 0.2 1;0 0 1 1;0.3 0 0.2 1'
 
 /**
@@ -19,8 +19,8 @@ const SPLINES = '0.4 0 0.2 1;0 0 1 1;0.3 0 0.2 1'
  * slot is exactly as wide as the current word (measured), and its width
  * glides to the next word's, so the word always sits right after "that" and
  * the centered line slides instead of jumping. During a swap only the slot
- * goes through a soft SVG goo filter: the old word droops and drips away while
- * the next one settles in. Screen readers get one static sentence; reduced
+ * goes through a soft SVG goo filter: the old and new word cross-dissolve in
+ * place and their letters merge. Screen readers get one static sentence; reduced
  * motion keeps word one.
  */
 export function RotatingHeadline() {
@@ -72,7 +72,7 @@ export function RotatingHeadline() {
       <svg ref={svgRef} width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
         <filter id="hero-goo" x="-60%" y="-40%" width="220%" height="180%">
           <feGaussianBlur in="SourceGraphic" stdDeviation="0">
-            <animate attributeName="stdDeviation" values="0;2;2;0" keyTimes={KEY_TIMES} calcMode="spline" keySplines={SPLINES} dur={dur} begin="indefinite" fill="remove" />
+            <animate attributeName="stdDeviation" values="0;3;3;0" keyTimes={KEY_TIMES} calcMode="spline" keySplines={SPLINES} dur={dur} begin="indefinite" fill="remove" />
           </feGaussianBlur>
           <feColorMatrix values={IDENTITY}>
             <animate attributeName="values" values={`${IDENTITY};${GOO};${GOO};${IDENTITY}`} keyTimes={KEY_TIMES} calcMode="spline" keySplines={SPLINES} dur={dur} begin="indefinite" fill="remove" />

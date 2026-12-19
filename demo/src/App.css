@@ -110,6 +110,40 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Ink thumb, no track: the page and the playground's code view. */
+html,
+pre {
+  scrollbar-color: var(--ink) transparent;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ink);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+/* Code blocks are dark in both themes, so their thumb uses the code text. */
+.code,
+.code pre {
+  scrollbar-color: #CFCBC2 transparent;
+  scrollbar-width: thin;
+}
+
+.code ::-webkit-scrollbar-thumb {
+  background-color: #CFCBC2;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -589,23 +623,23 @@ body {
   filter: url(#hero-goo);
 }
 
-/* The old word droops and drips away; the new one settles in from above. */
+/* In place, no movement: the two words cross-dissolve at the same spot
+   while the goo filter is up, so their letters merge and reform; the filter
+   then eases back to identity (Headline.tsx). */
 .headline-slot[data-morph] .headline-word[data-state='out'] {
-  transform-origin: 50% 0;
-  animation: word-drip 0.32s linear both;
+  animation: word-out 0.34s ease-in-out 0.06s both;
 }
 
 .headline-slot[data-morph] .headline-word[data-state='in'] {
-  animation: word-settle 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+  animation: word-in 0.34s ease-in-out 0.06s both;
 }
 
-@keyframes word-drip {
-  40% { opacity: 1; translate: 0 0.04em; scale: 1 1.1; }
-  to { opacity: 0; translate: 0 0.22em; scale: 0.96 1.35; filter: blur(2.5px); }
+@keyframes word-out {
+  to { opacity: 0; }
 }
 
-@keyframes word-settle {
-  from { opacity: 0; translate: 0 -0.12em; filter: blur(2px); }
+@keyframes word-in {
+  from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1140,7 +1174,6 @@ body {
   flex-direction: column;
   gap: 28px;
   padding-block: 72px;
-  border-top: 1px solid var(--line);
   scroll-margin-top: var(--header-h);
 }
 
@@ -1319,6 +1352,30 @@ body {
   }
 }
 
+/* Height set from the inner content (Playground.tsx) and glided; the old
+   panel fades out, the new one fades in. */
+.panel-frame {
+  overflow: clip;
+  overflow-clip-margin: 8px;
+  transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel-frame > div {
+  transition: opacity 0.2s ease;
+}
+
+.panel-frame[data-leaving] > div {
+  opacity: 0;
+  transition-duration: 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-frame,
+  .panel-frame > div {
+    transition: none;
+  }
+}
+
 .panel {
   display: flex;
   flex-direction: column;
@@ -1415,8 +1472,14 @@ body {
 
 .type-chip[data-active='true'] {
   /* A light tint of the type's own color (library variable), no outline. */
-  background: color-mix(in srgb, var(--chip-c) 12%, transparent);
+  background: color-mix(in oklab, var(--chip-tint, var(--chip-c)) var(--chip-mix, 14%), transparent);
   color: var(--ink);
+}
+
+/* Bright yellow tints to cream on a light card; tint warning from amber. */
+.type-chips[data-theme='light'] .type-chip[data-type='warning'] {
+  --chip-tint: #F59E0B;
+  --chip-mix: 20%;
 }
 
 .type-chip[data-type='success'] { --chip-c: var(--gooey-title-success, var(--_gooey-title-success)); }

@@ -210,6 +210,26 @@ interface PlaygroundProps {
 export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarget }: PlaygroundProps) {
   const [tab, setTab] = useState<Tab>('look')
   const tabsRef = useSlidingPill(tab)
+  // The panel swaps 150ms after the tab so the old one can fade out first;
+  // the frame's height follows the inner content and glides (CSS).
+  const [shownTab, setShownTab] = useState<Tab>('look')
+  const frameRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (tab === shownTab) return
+    const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const t = setTimeout(() => setShownTab(tab), instant ? 0 : 150)
+    return () => clearTimeout(t)
+  }, [tab, shownTab])
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    const inner = frame?.firstElementChild as HTMLElement | null
+    if (!frame || !inner) return
+    const ro = new ResizeObserver(() => {
+      frame.style.height = `${inner.offsetHeight}px`
+    })
+    ro.observe(inner)
+    return () => ro.disconnect()
+  }, [])
   const [example, setExample] = useState('Success')
   const [showMore, setShowMore] = useState(false)
   // The upload example's snippet shows until the builder changes again.
@@ -360,7 +380,9 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
             ))}
           </div>
 
-          {tab === 'look' && (
+          <div ref={frameRef} className="panel-frame" data-leaving={tab !== shownTab || undefined}>
+          <div>
+          {shownTab === 'look' && (
             <div className="panel" role="tabpanel" id="panel-look" aria-labelledby="tab-look">
               <div className="ctl-group">
                 <span className="ctl-heading">Type</span>
@@ -422,7 +444,7 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
             </div>
           )}
 
-          {tab === 'motion' && (
+          {shownTab === 'motion' && (
             <div className="panel" role="tabpanel" id="panel-motion" aria-labelledby="tab-motion">
               <div className="ctl-group">
                 <span className="ctl-heading">Preset</span>
@@ -467,7 +489,7 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
             </div>
           )}
 
-          {tab === 'behavior' && (
+          {shownTab === 'behavior' && (
             <div className="panel panel--tight" role="tabpanel" id="panel-behavior" aria-labelledby="tab-behavior">
               <div className="ctl-group">
                 <span className="ctl-heading">Position</span>
@@ -509,6 +531,8 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
               </Row>
             </div>
           )}
+          </div>
+          </div>
         </div>
 
         <div className="preview-col">

@@ -7,6 +7,9 @@ import { warmGooeySound } from '../sound'
 import { gooeyToast, _getMostRecentActiveId } from '../gooey-toast'
 import { AriaLiveAnnouncer } from './AriaLiveAnnouncer'
 
+// Movement on either axis before a swipe picks its axis (see the swipe effect below)
+const SWIPE_LOCK_PX = 10
+
 export function GooeyToaster({
   position = 'bottom-right',
   duration,
@@ -120,6 +123,38 @@ export function GooeyToaster({
   // Sonner manages it with onMouseEnter + onMouseMove + onMouseLeave, and it survives
   // <ol> remounts (all toasts dismissed then new ones appear).
   const rootRef = useRef<HTMLDivElement>(null)
+
+  // Swipe axis: Sonner locks the swipe to whichever axis moves first by more
+  // than 1px, so a drag that starts a few px downward locks to y and a sideways
+  // slide after it never dismisses. Hold back pointermoves on a toast until one
+  // axis has moved SWIPE_LOCK_PX; Sonner then sees that move first and the
+  // dominant axis wins. Its deltas are measured from pointerdown, so nothing is lost.
+  // ponytail: works around Sonner 2.0.7's internal 1px lock; drop if Sonner adds a lock threshold.
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const starts = new Map<number, { x: number; y: number; held: boolean }>()
+    const onDown = (e: PointerEvent) => {
+      if ((e.target as Element).closest?.('[data-sonner-toast]')) starts.set(e.pointerId, { x: e.clientX, y: e.clientY, held: true })
+    }
+    const onMove = (e: PointerEvent) => {
+      const s = starts.get(e.pointerId)
+      if (!s?.held) return
+      if (Math.max(Math.abs(e.clientX - s.x), Math.abs(e.clientY - s.y)) < SWIPE_LOCK_PX) e.stopPropagation()
+      else s.held = false
+    }
+    const onEnd = (e: PointerEvent) => { starts.delete(e.pointerId) }
+    root.addEventListener('pointerdown', onDown, true)
+    root.addEventListener('pointermove', onMove, true)
+    root.addEventListener('pointerup', onEnd, true)
+    root.addEventListener('pointercancel', onEnd, true)
+    return () => {
+      root.removeEventListener('pointerdown', onDown, true)
+      root.removeEventListener('pointermove', onMove, true)
+      root.removeEventListener('pointerup', onEnd, true)
+      root.removeEventListener('pointercancel', onEnd, true)
+    }
+  }, [])
 
   useEffect(() => {
     const root = rootRef.current

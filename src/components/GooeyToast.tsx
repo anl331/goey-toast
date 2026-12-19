@@ -514,6 +514,16 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     }
     placeLiquidRef.current()
 
+    // The size the path above is drawn at, so the content is clipped to exactly
+    // the blob: morphPath draws a bare pill until the body is 8px tall, and its
+    // body grows by t on top of the already-interpolated aDims.
+    const pillW = Math.min(p, b)
+    const centerFullW = centerPos ? Math.max(dimsRef.current.bw, expandedDimsRef.current.bw, p) : 0
+    const bodyH = PH + (h - PH) * t
+    const bare = bodyH - PH < 8
+    const currentW = bare ? pillW : pillW + ((centerPos ? centerFullW : b) - pillW) * t
+    const currentH = bare ? PH : bodyH
+
     if (openedRef.current === 'armed' && morphTRef.current >= 1) openedRef.current = 'latched'
     if (t >= 1 || (openedRef.current === 'latched' && t > 0)) {
       // Fully expanded: clear all constraints
@@ -524,17 +534,17 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         contentRef.current.style.width = ''
         contentRef.current.style.overflow = ''
         contentRef.current.style.maxHeight = ''
-        contentRef.current.style.clipPath = ''
+        // Spring dip after the open: clip only the bottom to the blob, so body
+        // text never sits below it while anything above or beside the card
+        // (the achievement confetti) stays unclipped.
+        // ponytail: sides aren't clipped in the dip; it's a few px and body text sits inside the padding.
+        contentRef.current.style.clipPath = t >= 1
+          ? ''
+          : `inset(-200px -200px ${Math.max(0, dimsRef.current.th - currentH)}px -200px)`
       }
     } else if (t > 0) {
       // Morphing: lock content at final target width + clip-path (prevents text reflow)
       const targetBw = dimsRef.current.bw
-      const targetTh = dimsRef.current.th
-      const pillW = Math.min(p, b)
-      const currentW = pillW + (b - pillW) * t
-      const currentH = PH + (targetTh - PH) * t
-      // Center: use stable full width (dimsRef may shrink during collapse)
-      const centerFullW = centerPos ? Math.max(dimsRef.current.bw, expandedDimsRef.current.bw, p) : 0
       if (wrapperRef.current) {
         wrapperRef.current.style.width = (centerPos ? centerFullW : currentW) + 'px'
       }
@@ -555,7 +565,6 @@ export const GooeyToast: FC<GooeyToastProps> = ({
       }
     } else {
       // Compact: constrain to pill dimensions
-      const pillW = Math.min(p, b)
       if (wrapperRef.current) {
         // Center: keep body width so pill SVG offset stays consistent (no frame jump)
         const centerBw = centerPos ? Math.max(dimsRef.current.bw, expandedDimsRef.current.bw, p) : pillW

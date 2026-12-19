@@ -241,3 +241,23 @@ describe('GooeyToaster container hover detection', () => {
     spy.mockRestore()
   })
 })
+
+describe('GooeyToaster swipe axis', () => {
+  it('holds back pointermoves on a toast until one axis moves 10px', () => {
+    const { getByTestId } = render(<GooeyToaster />)
+    const li = document.createElement('li')
+    li.setAttribute('data-sonner-toast', '')
+    getByTestId('sonner-toaster').appendChild(li)
+    const seen: number[] = []
+    li.addEventListener('pointermove', (e) => seen.push(e.clientX))
+    fireEvent.pointerDown(li, { pointerId: 1, clientX: 100, clientY: 100 })
+    fireEvent.pointerMove(li, { pointerId: 1, clientX: 100, clientY: 106 }) // down 6: held
+    fireEvent.pointerMove(li, { pointerId: 1, clientX: 95, clientY: 106 }) // still under 10: held
+    fireEvent.pointerMove(li, { pointerId: 1, clientX: 88, clientY: 106 }) // left 12 wins the axis
+    fireEvent.pointerMove(li, { pointerId: 1, clientX: 90, clientY: 106 }) // passes from then on
+    expect(seen).toEqual([88, 90])
+    fireEvent.pointerUp(li, { pointerId: 1 })
+    fireEvent.pointerMove(li, { pointerId: 1, clientX: 91, clientY: 106 }) // hover after release: untouched
+    expect(seen).toEqual([88, 90, 91])
+  })
+})

@@ -801,10 +801,10 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         ? { ...expandedDimsRef.current }
         : { ...aDims.current }
 
-      const isPreDismiss = preDismissRef.current
       const collapseDur = 0.9
-      // Use easing when spring is disabled or during pre-dismiss
-      const collapseTransition = (isPreDismiss || !useSpring)
+      // Spring like the open (including the auto-collapse before dismiss), so
+      // closing has the same bounce; plain easing only when spring is off.
+      const collapseTransition = !useSpring
         ? { duration: collapseDur, ease: SMOOTH_EASE }
         : { type: 'spring' as const, duration: collapseDur, bounce: bounceVal * 0.875 }
 

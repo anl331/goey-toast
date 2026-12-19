@@ -2,7 +2,7 @@ import { HeroStage } from './HeroStage'
 import { Playground } from './Playground'
 import { ArrowRightIcon, CheckIcon, CopyIcon } from './icons'
 import { useCopy } from './site'
-import type { Page, SiteTheme } from './site'
+import type { Page, SiteTheme, ToastTarget } from './site'
 import type { Builder } from './builder'
 
 interface HomeProps {
@@ -11,11 +11,13 @@ interface HomeProps {
   b: Builder
   set: <K extends keyof Builder>(key: K, value: Builder[K]) => void
   setB: (fn: (prev: Builder) => Builder) => void
+  toastTarget: ToastTarget
+  setToastTarget: (t: ToastTarget) => void
 }
 
 const INSTALL = 'npm i goey-toast'
 
-export function Home({ setPage, siteTheme, b, set, setB }: HomeProps) {
+export function Home({ setPage, siteTheme, b, set, setB, toastTarget, setToastTarget }: HomeProps) {
   const install = useCopy()
   return (
     <main id="main">
@@ -52,7 +54,7 @@ export function Home({ setPage, siteTheme, b, set, setB }: HomeProps) {
       </section>
 
       <div className="container">
-        <Playground b={b} set={set} setB={setB} siteTheme={siteTheme} />
+        <Playground b={b} set={set} setB={setB} siteTheme={siteTheme} toastTarget={toastTarget} setToastTarget={setToastTarget} />
 
         <section className="features" aria-label="Features">
           <div className="feature">

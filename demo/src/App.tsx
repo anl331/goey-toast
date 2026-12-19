@@ -8,7 +8,7 @@ import { Home } from './Home'
 import { Docs } from './Docs'
 import { Changelog } from './Changelog'
 import { GithubIcon, MenuIcon, CloseIcon, SunIcon, MoonIcon } from './icons'
-import { usePage, useSiteTheme, VERSION, GITHUB_URL, NPM_URL, COFFEE_URL } from './site'
+import { usePage, useSiteTheme, useToastTarget, VERSION, GITHUB_URL, NPM_URL, COFFEE_URL } from './site'
 import type { Page } from './site'
 import { useBuilder, toasterProps } from './builder'
 import { prepareGoo } from './themeGoo'
@@ -16,6 +16,7 @@ import { prepareGoo } from './themeGoo'
 function App() {
   const [page, setPage] = usePage()
   const [siteTheme, setSiteTheme] = useSiteTheme()
+  const [toastTarget, setToastTarget] = useToastTarget()
   const { b, set, setB } = useBuilder()
   const [menuOpen, setMenuOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -77,7 +78,8 @@ function App() {
   return (
     <>
       <Analytics />
-      <GooeyToaster {...toasterProps(b, siteTheme)} />
+      {/* On the home page the playground can host the toaster inside its preview box instead. */}
+      {!(page === 'home' && toastTarget === 'preview') && <GooeyToaster {...toasterProps(b, siteTheme)} />}
       <a className="skip-link" href="#main">Skip to content</a>
 
       <header className={`site-nav${page !== 'home' ? ' site-nav--ruled' : ''}`}>
@@ -125,7 +127,7 @@ function App() {
         )}
       </header>
 
-      {page === 'home' && <Home setPage={setPage} siteTheme={siteTheme} b={b} set={set} setB={setB} />}
+      {page === 'home' && <Home setPage={setPage} siteTheme={siteTheme} b={b} set={set} setB={setB} toastTarget={toastTarget} setToastTarget={setToastTarget} />}
       {page === 'docs' && <Docs />}
       {page === 'changelog' && <Changelog />}
 

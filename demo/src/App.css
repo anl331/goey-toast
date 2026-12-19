@@ -690,6 +690,37 @@ button {
   display: flex;
   justify-content: center;
   max-width: 100%;
+  transition: opacity 0.25s ease;
+}
+
+/* The playground's own toaster lives inside .preview: the transform makes
+   the box the containing block for Sonner's position: fixed list, so the
+   toasts sit in the box's corners; overflow clips them to its rounded edge. */
+.preview {
+  transform: translateZ(0);
+  overflow: clip;
+}
+
+/* Keep bottom toasts clear of the control bar. */
+.preview [data-sonner-toaster] {
+  --offset-bottom: 60px !important;
+  --mobile-offset-bottom: 60px !important;
+}
+
+/* While live toasts play in the box, step the static preview card aside. */
+.preview:has([data-sonner-toast]) .preview-toast {
+  opacity: 0;
+}
+
+.preview-bar {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 /* ==========================================================================
@@ -1433,9 +1464,6 @@ button {
 }
 
 .fire-btn {
-  position: absolute;
-  right: 16px;
-  bottom: 14px;
   display: inline-flex;
   align-items: center;
   gap: 6px;

@@ -3,6 +3,30 @@ import { flushSync } from 'react-dom'
 import type { GooeyToastOptions } from 'goey-toast'
 import { gooKeyframes, GOO_DURATION } from './themeGoo'
 
+/** Where the playground plays its toasts: inside the preview box or the page corner. */
+export type ToastTarget = 'preview' | 'page'
+const TARGET_KEY = 'gooey-playground-target'
+
+/** The playground's toast target, remembered for the session only. */
+export function useToastTarget() {
+  const [target, setTargetState] = useState<ToastTarget>(() => {
+    try {
+      return sessionStorage.getItem(TARGET_KEY) === 'page' ? 'page' : 'preview'
+    } catch {
+      return 'preview'
+    }
+  })
+  const setTarget = useCallback((t: ToastTarget) => {
+    setTargetState(t)
+    try {
+      sessionStorage.setItem(TARGET_KEY, t)
+    } catch {
+      /* private mode */
+    }
+  }, [])
+  return [target, setTarget] as const
+}
+
 export const VERSION = 'v0.7.0'
 export const GITHUB_URL = 'https://github.com/anl331/goey-toast'
 export const NPM_URL = 'https://www.npmjs.com/package/goey-toast'

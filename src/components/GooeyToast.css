@@ -112,7 +112,7 @@
   box-shadow: 0 0 0 0.6px rgba(23, 21, 15, 0.2), 0 6px 14px rgba(23, 21, 15, 0.1);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.2s ease, width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.2s ease; /* width follows the front blob frame by frame (GooeyToaster) */
 }
 [data-sonner-toast] .gooey-wrapper[data-theme="dark"]::after {
   box-shadow: 0 0 0 0.6px rgba(255, 255, 255, 0.16), 0 8px 18px rgba(0, 0, 0, 0.35);

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { gooeyToast, animationPresets } from 'goey-toast'
+import { gooeyToast, animationPresets, GooeyToaster } from 'goey-toast'
 import type { AnimationPresetName } from 'goey-toast'
 import { GooeyToast } from 'goey-toast/internal'
 import { DefaultIcon, ErrorIcon, InfoIcon, SuccessIcon, WarningIcon } from 'goey-toast/icons'
@@ -8,8 +8,8 @@ import type { ToastType } from './builder'
 import { CodeBlock } from './Code'
 import { SpinIcon } from './icons'
 import { DEMO_DEFAULTS, sleep, failAfter } from './site'
-import type { SiteTheme } from './site'
-import { fireBuilderToast, generateCode } from './builder'
+import type { SiteTheme, ToastTarget } from './site'
+import { fireBuilderToast, generateCode, toasterProps } from './builder'
 import type { Builder, Position } from './builder'
 
 /* ------------------------------------------------------------------ */
@@ -200,9 +200,11 @@ interface PlaygroundProps {
   set: <K extends keyof Builder>(key: K, value: Builder[K]) => void
   setB: (fn: (prev: Builder) => Builder) => void
   siteTheme: SiteTheme
+  toastTarget: ToastTarget
+  setToastTarget: (t: ToastTarget) => void
 }
 
-export function Playground({ b, set, setB, siteTheme }: PlaygroundProps) {
+export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarget }: PlaygroundProps) {
   const [tab, setTab] = useState<Tab>('look')
   const tabsRef = useSlidingPill(tab)
   const [example, setExample] = useState('Success')
@@ -449,9 +451,21 @@ export function Playground({ b, set, setB, siteTheme }: PlaygroundProps) {
                 timing={{ displayDuration: 1_000_000_000 }}
               />
             </div>
-            <button type="button" className="fire-btn" onClick={() => fireBuilderToast(b)}>
-              Fire toast
-            </button>
+            {/* Default: the playground's toasts play inside this box. The box
+                contains the toaster's fixed list (see .preview in App.css);
+                App drops the page toaster meanwhile, so there is only one. */}
+            {toastTarget === 'preview' && <GooeyToaster {...toasterProps(b, siteTheme)} offset={16} />}
+            <div className="preview-bar">
+              <Segmented
+                label="Play toasts"
+                value={toastTarget}
+                onChange={setToastTarget}
+                options={[{ value: 'preview', label: 'In preview' }, { value: 'page', label: 'On page' }]}
+              />
+              <button type="button" className="fire-btn" onClick={() => fireBuilderToast(b)}>
+                Fire toast
+              </button>
+            </div>
           </div>
           <CodeBlock code={code} className="code--builder" />
         </div>

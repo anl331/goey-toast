@@ -1400,11 +1400,14 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
         {/* Mounted only once the body has expanded, so the shrink animation starts
             when the toast opens and runs in sync with the dismiss timer. */}
-        {showProgress && showBody && !bodyOut && !actionSuccess && fullDelay > 0 && (
+        {showProgress && showBody && !actionSuccess && fullDelay > 0 && (
           <div
             key={progressKey}
             className={`${styles.progressWrapper}${hovered || containerHovered ? ` ${styles.progressPaused}` : ''}`}
             data-testid="gooey-progress"
+            // Fades with the rest of the body (120ms) before the collapse shrink,
+            // instead of unmounting and dropping the card height in one frame.
+            style={bodyOut ? { opacity: 0, transition: "opacity 0.12s" } : undefined}
           >
             <div
               className={`${styles.progressBar} ${progressColorMap[effectivePhase]}`}

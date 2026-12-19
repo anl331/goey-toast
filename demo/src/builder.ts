@@ -37,7 +37,7 @@ export interface Builder {
 }
 
 export const BUILDER_DEFAULTS: Builder = {
-  position: 'bottom-right',
+  position: 'top-left',
   type: 'success',
   title: 'Changes saved',
   hasDesc: true,

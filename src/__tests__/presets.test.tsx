@@ -86,6 +86,7 @@ describe('notification presets', () => {
     const onOpen = vi.fn()
     presets.share({ from: 'Ana', note: 'Notes inside.', file: { name: 'Q3 report.pdf', size: '2.4 MB', meta: '12 pages' }, onOpen })
     expect(last().title).toBe('Ana shared a file')
+    expect(last().options.showProgress).toBe(false)
     body()
     expect(screen.getByText('PDF')).toBeInTheDocument()
     expect(screen.getByText('2.4 MB · 12 pages')).toBeInTheDocument()
@@ -116,9 +117,12 @@ describe('notification presets', () => {
     const onLater = vi.fn()
     presets.appUpdate({ version: '2.4', notes: ['Faster sync', '12 bug fixes'], size: '18 MB', onRestart, onLater })
     expect(last().title).toBe('Update available')
+    expect(last().options.titleMeta).toBe('v2.4')
+    expect(last().options.showProgress).toBe(false)
     body()
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
-    expect(screen.getByText('v2.4')).toBeInTheDocument()
+    expect(screen.queryByText(/v2\.4/)).toBeNull()
+    expect(screen.getByText('18 MB')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Restart now' }))
     fireEvent.click(screen.getByRole('button', { name: 'Later' }))
     expect(onRestart).toHaveBeenCalledOnce()
@@ -151,16 +155,15 @@ describe('notification presets', () => {
   })
 
   it('achievement: badge, day dots and best', () => {
-    const { presets, body, last } = setup()
+    const { presets, body } = setup()
     presets.achievement({ title: '7-day streak', text: 'Keep it going.', badge: 7, days: [true, true, false, true, true, true, true], best: 12 })
     const { container } = body()
     expect(screen.getByText('7')).toBeInTheDocument()
     expect(screen.getByRole('list', { name: '6 of 7 days' })).toBeInTheDocument()
     expect(container.querySelectorAll('.gooey-day-today')).toHaveLength(1)
     expect(screen.getByText('best 12')).toBeInTheDocument()
-    const icon = render(last().options.icon as ReactElement).container
-    expect(icon.querySelector('.gooey-confetti')).toHaveAttribute('aria-hidden', 'true')
-    expect(icon.querySelectorAll('.gooey-confettiPiece').length).toBeGreaterThan(0)
+    expect(container.querySelector('.gooey-confetti')).toHaveAttribute('aria-hidden', 'true')
+    expect(container.querySelectorAll('.gooey-confetti-squiggle').length).toBeGreaterThan(0)
   })
 
   it('steps: count, progress bar, done and current step with start', () => {

@@ -174,7 +174,7 @@
   --_gooey-fill: #ffffff;
   /* Title text is ink; the per-type colors below tint the icon dot. */
   --_gooey-title-text: #17150F;
-  --_gooey-title-default: #7C3AED;
+  --_gooey-title-default: #77736B; /* neutral gray: default toasts carry no color */
   --_gooey-title-success: #1F9D55;
   --_gooey-title-error: #D9342B;
   --_gooey-title-warning: #F2B705;
@@ -205,7 +205,7 @@
   --_gooey-action-info-bg-hover: #1D4FD8;
   --_gooey-action-info-bg-active: #1A44BD;
   --_gooey-progress-track: rgba(23, 21, 15, 0.06);
-  --_gooey-progress-default: #7C3AED;
+  --_gooey-progress-default: #77736B;
   --_gooey-progress-success: #1F9D55;
   --_gooey-progress-error: #D9342B;
   --_gooey-progress-warning: #E0A100;
@@ -215,7 +215,7 @@
 .gooey-wrapper[data-theme="dark"] {
   --_gooey-fill: #17150F;
   --_gooey-title-text: #F5F3EE;
-  --_gooey-title-default: #8B5CF6;
+  --_gooey-title-default: #8F8B83;
   --_gooey-title-success: #34C172;
   --_gooey-title-error: #F0554C;
   --_gooey-title-warning: #F5C21B;
@@ -246,7 +246,7 @@
   --_gooey-action-info-bg-hover: #1D4FD8;
   --_gooey-action-info-bg-active: #1A44BD;
   --_gooey-progress-track: rgba(255, 255, 255, 0.1);
-  --_gooey-progress-default: #8B5CF6;
+  --_gooey-progress-default: #8F8B83;
   --_gooey-progress-success: #34C172;
   --_gooey-progress-error: #F0554C;
   --_gooey-progress-warning: #F5C21B;
@@ -316,6 +316,9 @@
      text in it (avatar initials, a "$") pushed the row down off-center.
      Pin it to the top of the pill instead. */
   vertical-align: top;
+  /* Long titles end in "…" instead of stretching the pill across the screen.
+     The pill is measured from this box, so the cap holds in every state. */
+  max-width: min(300px, calc(100vw - 96px));
 }
 
 .gooey-header > .gooey-title,
@@ -356,6 +359,21 @@
 .gooey-titleWarning { color: var(--gooey-title-warning, var(--_gooey-title-warning)); }
 .gooey-titleInfo { color: var(--gooey-title-info, var(--_gooey-title-info)); }
 .gooey-titleLoading { color: var(--gooey-title-loading, var(--_gooey-title-loading)); }
+
+/* titleMeta ("v2.4"): reads as attached to the title. The header gap (8px)
+   plus the title's 4px right padding would leave 12px; pull it back to ~6px.
+   It never shrinks; a long title ellipsizes before it. */
+.gooey-titleMeta {
+  flex-shrink: 0;
+  margin-left: -8px;
+  padding: 0 0 2px 2px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--gooey-timestamp, var(--_gooey-timestamp));
+}
 
 .gooey-timestamp {
   font-size: 12px;
@@ -947,16 +965,26 @@
 }
 
 /* Achievement */
-.gooey-presetIconWrap { position: relative; display: inline-flex; }
-/* Confetti burst: plays once when the toast mounts, ends invisible. Not tied
-   to the morph; transform/opacity only. Pieces start at the dot's center. */
+/* Confetti burst: sprays from the body panel's upper-right corner, plays once
+   when the toast mounts and ends invisible. Not tied to the morph;
+   absolutely positioned with transform/opacity only, so it never touches
+   layout or measurement. The description clips overflow; this body lets the
+   pieces out (the morph still clips the content while it runs). */
+.gooey-preset-achievement { position: relative; }
+.gooey-description:has(.gooey-preset-achievement) { overflow: visible; }
 .gooey-confetti {
   position: absolute;
-  left: 10px;
-  top: 10px;
+  right: 6px;
+  top: 8px;
   width: 0;
   height: 0;
   pointer-events: none;
+}
+/* Right-side toasts: spray from the upper-left corner, away from the screen edge */
+[data-sonner-toast][data-x-position="right"] .gooey-confetti {
+  right: auto;
+  left: 6px;
+  transform: scaleX(-1);
 }
 .gooey-confettiPiece {
   position: absolute;
@@ -965,16 +993,20 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
+  background: currentColor;
   opacity: 0;
-  animation: gooey-confetti-pop 700ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(180ms + var(--d, 0ms)) both;
+  animation: gooey-confetti-pop 900ms linear calc(320ms + var(--d, 0ms)) both;
 }
-.gooey-confettiBar { width: 7px; height: 3px; top: -1.5px; border-radius: 2px; }
+.gooey-confetti-bar { width: 8px; height: 3px; top: -1.5px; border-radius: 1.5px; }
+.gooey-confetti-squiggle { width: 10px; height: 6px; top: -3px; left: -5px; border-radius: 0; background: none; line-height: 0; }
 @keyframes gooey-confetti-pop {
-  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.4); }
-  10% { opacity: 1; }
-  55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(calc(var(--r) * 0.6)) scale(1); }
-  /* gravity: drift on a bit, fall, fade */
-  100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 18px)) rotate(var(--r)) scale(0.8); }
+  /* launch: fast out, easing into the top of the arc */
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.3); animation-timing-function: cubic-bezier(0.15, 0.7, 0.35, 1); }
+  8% { opacity: 1; }
+  40% { transform: translate(var(--x), var(--y)) rotate(calc(var(--r) * 0.4)) scale(1); animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.6); }
+  75% { opacity: 1; }
+  /* gravity: drift on, fall faster, spin, fade */
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.35), calc(var(--y) + var(--fall))) rotate(var(--r)) scale(0.85); }
 }
 .gooey-badge {
   display: flex;

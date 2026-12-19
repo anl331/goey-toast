@@ -31,6 +31,8 @@ export interface GooeyToastProps {
   bounce?: number
   showProgress?: boolean
   showTimestamp?: boolean
+  /** Small muted label right after the title, e.g. "v2.4" */
+  titleMeta?: string
   toastId?: string | number
   /** 0–1; while loading, fills the blob like liquid and shows a percentage */
   progress?: number
@@ -176,7 +178,10 @@ function syncSonnerHeights(
   const heights = toasts.map(t => {
     if (t.getAttribute('data-visible') === 'false') return 0
     const content = t.firstElementChild as HTMLElement | null
-    const h = content ? content.getBoundingClientRect().height : 0
+    // offsetHeight, not getBoundingClientRect: a back toast is scaled down in
+    // the deck (and the squish scales too), so the rect read 5-10% short and
+    // an opened stack overlapped. Layout height ignores transforms.
+    const h = content ? content.offsetHeight : 0
     return h > 0 ? h : PH
   })
 
@@ -370,6 +375,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   spring: springProp,
   bounce: bounceProp,
   showTimestamp: showTimestampProp,
+  titleMeta,
   showProgress: showProgressProp,
   toastId,
   progress,
@@ -461,6 +467,10 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
   // Animated state (not React state — avoids re-renders during animation)
   const morphTRef = useRef(0)
+  // Armed when an expand starts, latched once it reaches t >= 1, so the
+  // spring's overshoot dip just under 1 (a 1-2px wobble) doesn't re-clip the
+  // content (confetti, focus rings past the edge). Off when a collapse starts.
+  const openedRef = useRef<'off' | 'armed' | 'latched'>('off')
   const aDims = useRef({ pw: 0, bw: 0, th: 0 }) // animated dims
   const dimsRef = useRef({ pw: 0, bw: 0, th: 0 }) // latest measured dims
 
@@ -504,7 +514,8 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     }
     placeLiquidRef.current()
 
-    if (t >= 1) {
+    if (openedRef.current === 'armed' && morphTRef.current >= 1) openedRef.current = 'latched'
+    if (t >= 1 || (openedRef.current === 'latched' && t > 0)) {
       // Fully expanded: clear all constraints
       if (wrapperRef.current) {
         wrapperRef.current.style.width = ''
@@ -602,7 +613,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     measure()
     const t = setTimeout(measure, 100)
     return () => clearTimeout(t)
-  }, [effectiveTitle, effectivePhase, isExpanded, showBody, effectiveDescription, effectiveAction, liquidRatio != null, measure])
+  }, [effectiveTitle, titleMeta, effectivePhase, isExpanded, showBody, effectiveDescription, effectiveAction, liquidRatio != null, measure])
 
   useEffect(() => {
     if (!contentRef.current) return
@@ -825,6 +836,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
       // is clamped at the pill so it never undershoots and creeps back.
       let landed = false
 
+      openedRef.current = 'off'
       morphCtrl.current = animate(morphTRef.current, 0, {
         ...collapseTransition,
         delay: 0.12,
@@ -938,6 +950,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
     // Wait one frame for measure to update dimsRef with expanded content
     requestAnimationFrame(() => {
+      openedRef.current = 'armed'
       morphCtrl.current = animate(currentT, 1, {
         ...morphExpandTransition,
         onUpdate: (t) => {
@@ -1019,6 +1032,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
       const morphExpandTransition = useSpring
         ? { type: 'spring' as const, duration: 0.9, bounce: bounceVal }
         : { duration: 0.6, ease: SMOOTH_EASE }
+      openedRef.current = 'armed'
       morphCtrl.current = animate(0, 1, {
         ...morphExpandTransition,
         onUpdate: (t) => {
@@ -1245,6 +1259,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   const iconAndTitle = (
     <>
       {iconEl}{titleEl}
+      {titleMeta && <span className={styles.titleMeta}>{titleMeta}</span>}
       {liquidRatio != null && <span className={styles.liquidPercent}>{Math.round(liquidRatio * 100)}%</span>}
     </>
   )

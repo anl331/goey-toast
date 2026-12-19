@@ -25,7 +25,8 @@ function getAnnouncePoliteness(type: GooeyToastType): AriaLivePoliteness {
   return type === 'error' || type === 'warning' ? 'assertive' : 'polite'
 }
 
-function buildAnnouncementMessage(title: string, description?: ReactNode): string {
+function buildAnnouncementMessage(title: string, description?: ReactNode, titleMeta?: string): string {
+  if (titleMeta) title = `${title} ${titleMeta}`
   if (!description || typeof description !== 'string') return title
   return `${title}: ${description}`
 }
@@ -137,7 +138,7 @@ function updateGooeyToast(id: string | number, options: GooeyToastUpdateOptions)
     // Announce updated content to screen readers
     if (options.title !== undefined) {
       announce(
-        buildAnnouncementMessage(options.title, options.description),
+        buildAnnouncementMessage(options.title, options.description, options.titleMeta),
         options.type ? getAnnouncePoliteness(options.type) : 'polite',
       )
     }
@@ -161,6 +162,7 @@ function GooeyToastWrapper({
   bounce,
   showProgress,
   showTimestamp: initialShowTimestamp,
+  titleMeta: initialTitleMeta,
   toastId,
   onDismiss,
   onAutoClose,
@@ -181,6 +183,7 @@ function GooeyToastWrapper({
   bounce?: number
   showProgress?: boolean
   showTimestamp?: boolean
+  titleMeta?: string
   toastId: string | number
   onDismiss?: (id: string | number) => void
   onAutoClose?: (id: string | number) => void
@@ -199,6 +202,7 @@ function GooeyToastWrapper({
   const [action, setAction] = useState(initialAction)
   const [currentIcon, setCurrentIcon] = useState<ReactNode | undefined>(icon)
   const [showTimestamp, setShowTimestamp] = useState<boolean | undefined>(initialShowTimestamp)
+  const [titleMeta, setTitleMeta] = useState<string | undefined>(initialTitleMeta)
 
   // Subscribe to in-place updates for this toast's ID.
   useEffect(() => {
@@ -212,6 +216,7 @@ function GooeyToastWrapper({
       if (opts.action !== undefined) setAction(opts.action)
       if ('icon' in opts) setCurrentIcon(opts.icon ?? undefined)
       if (opts.showTimestamp !== undefined) setShowTimestamp(opts.showTimestamp)
+      if (opts.titleMeta !== undefined) setTitleMeta(opts.titleMeta)
     }
     _toastUpdateListeners.set(toastId, handleUpdate)
     return () => {
@@ -252,6 +257,7 @@ function GooeyToastWrapper({
         bounce={bounce}
         showProgress={showProgress}
         showTimestamp={showTimestamp}
+        titleMeta={titleMeta}
         toastId={toastId}
       />
     </ToastErrorBoundary>
@@ -272,6 +278,7 @@ function PromiseToastWrapper<T>({
   const [description, setDescription] = useState<ReactNode | undefined>(data.description?.loading)
   const [action, setAction] = useState<GooeyToastAction | undefined>(undefined)
   const [progress, setProgress] = useState<number | undefined>(undefined)
+  const [titleMeta, setTitleMeta] = useState<string | undefined>(data.titleMeta)
 
   // gooeyToast.update(id, { progress, title, description }) drives the loading state
   useEffect(() => {
@@ -279,6 +286,7 @@ function PromiseToastWrapper<T>({
       if (opts.progress !== undefined) setProgress(opts.progress)
       if (opts.title !== undefined) setTitle(opts.title)
       if (opts.description !== undefined) setDescription(opts.description)
+      if (opts.titleMeta !== undefined) setTitleMeta(opts.titleMeta)
     })
     return () => {
       _toastUpdateListeners.delete(toastId)
@@ -365,6 +373,7 @@ function PromiseToastWrapper<T>({
         spring={data.spring}
         bounce={data.bounce}
         showTimestamp={data.showTimestamp}
+        titleMeta={titleMeta}
         toastId={toastId}
       />
     </ToastErrorBoundary>
@@ -407,6 +416,7 @@ function createGooeyToast(
           bounce={options?.bounce}
           showProgress={options?.showProgress}
           showTimestamp={options?.showTimestamp}
+          titleMeta={options?.titleMeta}
           toastId={toastId}
           onDismiss={options?.onDismiss}
           onAutoClose={options?.onAutoClose}
@@ -426,7 +436,7 @@ function createGooeyToast(
 
   // Announce to screen readers via the persistent ARIA live region
   announce(
-    buildAnnouncementMessage(title, options?.description),
+    buildAnnouncementMessage(title, options?.description, options?.titleMeta),
     getAnnouncePoliteness(type),
   )
 
@@ -518,7 +528,7 @@ export const gooeyToast = Object.assign(
       const id = Math.random().toString(36).slice(2)
 
       // Announce loading state to screen readers
-      announce(buildAnnouncementMessage(data.loading, data.description?.loading), 'polite')
+      announce(buildAnnouncementMessage(data.loading, data.description?.loading, data.titleMeta), 'polite')
 
       // Register callbacks before creating the toast
       if (data.onDismiss || data.onAutoClose) {

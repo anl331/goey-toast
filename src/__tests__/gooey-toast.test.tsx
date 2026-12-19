@@ -524,6 +524,17 @@ describe('gooeyToast.update', () => {
     expect(screen.getByText('Updated title')).toBeInTheDocument()
   })
 
+  it('renders titleMeta after the title and updates it in place', () => {
+    const { id, container } = createAndRenderToast('Update available', { titleMeta: 'v2.4' })
+    const meta = container.querySelector('.gooey-header .gooey-titleMeta')
+    expect(meta).toHaveTextContent('v2.4')
+    expect(meta?.previousElementSibling).toHaveClass('gooey-title')
+
+    act(() => { gooeyToast.update(id, { titleMeta: 'v2.5' }) })
+
+    expect(container.querySelector('.gooey-titleMeta')).toHaveTextContent('v2.5')
+  })
+
   it('updates the description of an active toast', () => {
     const { id } = createAndRenderToast('Title', { description: 'Original description' })
     act(() => { vi.advanceTimersByTime(400) })

@@ -33,6 +33,7 @@ export const styles = {
   progressInfo: 'gooey-progressInfo',
   progressPaused: 'gooey-progressPaused',
   timestamp: 'gooey-timestamp',
+  titleMeta: 'gooey-titleMeta',
   closeButton: 'gooey-closeButton',
   closeButtonRight: 'gooey-closeButtonRight',
   sheenStopTop: 'gooey-sheenStopTop',

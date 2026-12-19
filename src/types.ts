@@ -43,6 +43,7 @@ export interface GooeyToastData {
   spring?: boolean
   bounce?: number
   showTimestamp?: boolean
+  titleMeta?: string
 }
 
 export interface GooeyToastOptions {
@@ -61,6 +62,8 @@ export interface GooeyToastOptions {
   bounce?: number
   showProgress?: boolean
   showTimestamp?: boolean
+  /** Small muted label right after the title in the header, e.g. "v2.4". */
+  titleMeta?: string
   onDismiss?: (id: string | number) => void
   onAutoClose?: (id: string | number) => void
   /** Override the global `sound` setting for this toast. */
@@ -89,6 +92,7 @@ export interface GooeyPromiseData<T> {
   spring?: boolean
   bounce?: number
   showTimestamp?: boolean
+  titleMeta?: string
   onDismiss?: (id: string | number) => void
   onAutoClose?: (id: string | number) => void
   /** Override the global `sound` setting for this toast. */
@@ -104,6 +108,7 @@ export interface GooeyToastUpdateOptions {
   action?: GooeyToastAction
   icon?: ReactNode | null
   showTimestamp?: boolean
+  titleMeta?: string
   /** Task progress from 0 to 1. On a loading (promise) toast it fills the pill like liquid. */
   progress?: number
 }

@@ -187,6 +187,7 @@ Options passed as the second argument to `gooeyToast()` and type-specific method
 | `spring`      | `boolean`            | Enable spring/bounce animations (default `true`) |
 | `bounce`      | `number`             | Spring intensity from `0.05` (subtle) to `0.8` (dramatic), default `0.4` |
 | `showTimestamp` | `boolean`         | Show/hide timestamp in toast header/body (default `true`) |
+| `titleMeta`   | `string`             | Small muted label right after the title, e.g. `"v2.4"`; long titles ellipsize first. Settable via `update()` |
 | `showProgress`| `boolean`            | Show countdown progress bar (default: global setting, `true`) |
 | `sound`       | `boolean \| string \| Record` | Override the global `sound` setting for this toast |
 | `onDismiss`   | `(id) => void`       | Called when toast is dismissed (any reason)       |
@@ -289,7 +290,7 @@ Configuration for `gooeyToast.promise()`.
 
 ## Notification presets
 
-Ready-made toasts for common notifications. Each returns the toast id, and each button closes the toast after running its callback. `call` and `permission` stay open until acted on; `message`, `share` and `appUpdate` stay open 8s; the rest use the normal timer. Pass `duration` (ms, or `Infinity`) to change it. Avatars take an image URL or initials.
+Ready-made toasts for common notifications. Each returns the toast id, and each button closes the toast after running its callback. `call` and `permission` stay open until acted on; `message`, `share` and `appUpdate` stay open 8s; the rest use the normal timer. `call`, `share`, `appUpdate` and `steps` show no countdown bar. Pass `duration` (ms, or `Infinity`) to change it. Avatars take an image URL or initials.
 
 ```tsx
 gooeyToast.message({ from: 'Maya Chen', text: 'Can we push the review to 3:30?', time: '2m', onReply, onMarkRead })
@@ -303,7 +304,7 @@ gooeyToast.achievement({ title: '7-day streak', text: 'You wrote every day this 
 gooeyToast.steps({ title: 'Set up workspace', steps: [{ label: 'Create your account', done: true }, { label: 'Invite your team' }], onStart: (i) => {} })
 ```
 
-`appUpdate` is not called `update` because `gooeyToast.update(id, options)` already exists. Option types (`GooeyMessageOptions`, `GooeyCallOptions`, ...) are exported.
+`appUpdate` is not called `update` because `gooeyToast.update(id, options)` already exists; it shows the version next to the title via `titleMeta`. Option types (`GooeyMessageOptions`, `GooeyCallOptions`, ...) are exported.
 
 ## Usage Examples
 

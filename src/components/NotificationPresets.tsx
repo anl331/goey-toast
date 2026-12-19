@@ -235,10 +235,7 @@ export function AppUpdateBody({ o, done }: { o: GooeyAppUpdateOptions; done: Don
       <div className="gooey-presetButtons">
         <Button variant="primary" onClick={done(o.onRestart)}>Restart now</Button>
         {o.onLater && <Button variant="ghost" onClick={done(o.onLater)}>Later</Button>}
-        {/* ponytail: the design puts the version in the header; titles are plain strings, so it sits here */}
-        <span className="gooey-presetMono gooey-presetMuted gooey-presetEnd">
-          <span className="gooey-presetInfo">v{o.version.replace(/^v/, '')}</span>{o.size ? ` · ${o.size}` : ''}
-        </span>
+        {o.size && <span className="gooey-presetMono gooey-presetMuted gooey-presetEnd">{o.size}</span>}
       </div>
     </div>
   )
@@ -291,33 +288,44 @@ export function PaymentBody({ o, done }: { o: GooeyPaymentOptions; done: Done })
   )
 }
 
-// Confetti burst: each piece flies from the badge dot to (x, y) px, spins r deg,
-// then drops a little and fades (CSS keyframes, plays once on mount).
-// [x, y, r, color, bar]
-const CONFETTI_PIECES: [number, number, number, string, boolean][] = [
-  // Mostly up and to the right, over the space beside the title tab (where the
-  // design draws them), so a top-left toast doesn't throw them off-screen.
-  [-14, -18, 140, '#1F9D55', false],
-  [10, -24, -90, '#2563EB', true],
-  [36, -20, 200, '#B7791F', false],
-  [64, -26, -160, '#7C3AED', true],
-  [96, -14, 120, '#D9342B', false],
-  [128, -22, -220, '#1F9D55', true],
-  [156, -8, 180, '#F3CF7A', false],
-  [184, -20, 90, '#D9342B', true],
-  [212, -10, -140, '#7C3AED', false],
-  [240, -18, 240, '#2563EB', false],
-  [150, -30, 160, '#B7791F', true],
-  [80, -32, -120, '#1F9D55', false],
+// Confetti burst from the open card's upper-right corner (mirrored for
+// right-side toasts in CSS). Each piece arcs up to (x, y), then falls by `fall`
+// while drifting on, spinning to r deg and fading. Plays once on mount.
+type Piece = [x: number, y: number, fall: number, r: number, color: string, kind: 'dot' | 'bar' | 'squiggle', delay: number]
+const GOLD = '#D69E2E', GOLD_LIGHT = '#F3CF7A', GREEN = '#1F9D55', PURPLE = '#7C3AED', INFO = '#2563EB'
+const CONFETTI_PIECES: Piece[] = [
+  // Peaks stay within ~68px above the origin, which sits 54px into the card,
+  // so a toast 24px from the top edge keeps its confetti on screen.
+  [-38, -42, 60, 200, GOLD, 'bar', 0],
+  [-16, -58, 70, -160, GREEN, 'dot', 20],
+  [6, -66, 64, 240, PURPLE, 'squiggle', 40],
+  [24, -52, 72, -220, GOLD_LIGHT, 'dot', 10],
+  [40, -68, 80, 300, INFO, 'bar', 60],
+  [52, -42, 66, -180, GOLD, 'dot', 30],
+  [66, -60, 76, 260, GREEN, 'squiggle', 80],
+  [78, -32, 58, -240, PURPLE, 'bar', 50],
+  [90, -50, 70, 200, GOLD, 'dot', 100],
+  [104, -64, 84, -300, INFO, 'dot', 70],
+  [112, -28, 54, 220, GREEN, 'bar', 120],
+  [-26, -24, 48, -140, PURPLE, 'dot', 90],
+  [30, -30, 52, 180, GOLD_LIGHT, 'bar', 110],
+  [124, -46, 74, -200, GOLD, 'squiggle', 40],
 ]
+const SQUIGGLE = (
+  <svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+    <path d="M1 4.2C2.2 1.6 3.4 1.6 4.4 3.4S6.8 5.2 9 1.8" />
+  </svg>
+)
 const CONFETTI = (
   <span className="gooey-confetti" aria-hidden>
-    {CONFETTI_PIECES.map(([x, y, r, c, bar], i) => (
+    {CONFETTI_PIECES.map(([x, y, fall, r, c, kind, d], i) => (
       <span
         key={i}
-        className={`gooey-confettiPiece${bar ? ' gooey-confettiBar' : ''}`}
-        style={{ '--x': `${x}px`, '--y': `${y}px`, '--r': `${r}deg`, '--d': `${(i % 4) * 25}ms`, background: c } as CSSProperties}
-      />
+        className={`gooey-confettiPiece gooey-confetti-${kind}`}
+        style={{ '--x': `${x}px`, '--y': `${y}px`, '--fall': `${fall}px`, '--r': `${r}deg`, '--d': `${d}ms`, color: c } as CSSProperties}
+      >
+        {kind === 'squiggle' && SQUIGGLE}
+      </span>
     ))}
   </span>
 )
@@ -328,7 +336,8 @@ export function AchievementBody({ o }: { o: GooeyAchievementOptions }) {
   const long = new Intl.DateTimeFormat(undefined, { weekday: 'long' })
   const dayAt = (i: number) => new Date(Date.now() - (days.length - 1 - i) * 86_400_000)
   return (
-    <div className="gooey-preset">
+    <div className="gooey-preset gooey-preset-achievement">
+      {CONFETTI}
       {(o.badge !== undefined || o.text) && (
         <div className="gooey-presetRow gooey-presetRow-start">
           {o.badge !== undefined && <span className="gooey-badge" aria-hidden>{o.badge}</span>}
@@ -408,7 +417,7 @@ export function createNotificationPresets(api: PresetApi) {
   function open(
     o: GooeyPresetBaseOptions,
     defaultDuration: number | undefined,
-    build: (done: Done) => { title: string; type: GooeyToastType; description: ReactNode; icon?: ReactNode; showProgress?: boolean },
+    build: (done: Done) => { title: string; type: GooeyToastType; description: ReactNode; icon?: ReactNode; showProgress?: boolean; titleMeta?: string },
   ) {
     const id = o.id ?? newId()
     const done: Done = fn => () => { fn?.(); api.dismiss(id) }
@@ -445,6 +454,7 @@ export function createNotificationPresets(api: PresetApi) {
     type: 'default',
     icon: <AvatarStack people={o.people} />,
     description: <CallBody o={o} done={done} />,
+    showProgress: false,
   }))
 
   const share = (o: GooeyShareOptions) => open(o, 8000, done => ({
@@ -452,6 +462,7 @@ export function createNotificationPresets(api: PresetApi) {
     type: 'default',
     icon: <Avatar name={o.from} src={o.avatar} />,
     description: <ShareBody o={o} done={done} />,
+    showProgress: false,
   }))
 
   const countdowns = new Map<Id, ReturnType<typeof setInterval>>()
@@ -500,9 +511,11 @@ export function createNotificationPresets(api: PresetApi) {
 
   const appUpdate = (o: GooeyAppUpdateOptions) => open(o, 8000, done => ({
     title: o.title ?? 'Update available',
+    titleMeta: `v${o.version.replace(/^v/, '')}`,
     type: 'info',
     icon: <Dot tone="info"><ArrowUpIcon /></Dot>,
     description: <AppUpdateBody o={o} done={done} />,
+    showProgress: false,
   }))
 
   const permission = (o: GooeyPermissionOptions) => open(o, Infinity, done => ({
@@ -522,7 +535,7 @@ export function createNotificationPresets(api: PresetApi) {
   const achievement = (o: GooeyAchievementOptions) => open(o, undefined, () => ({
     title: o.title,
     type: 'success',
-    icon: <span className="gooey-presetIconWrap"><Dot tone="gold"><FlameIcon /></Dot>{CONFETTI}</span>,
+    icon: <Dot tone="gold"><FlameIcon /></Dot>,
     description: <AchievementBody o={o} />,
   }))
 

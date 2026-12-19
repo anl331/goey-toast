@@ -420,6 +420,9 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   const isExpanded = (hasDescription || hasAction) && !dismissing
 
   const [showBody, setShowBody] = useState(false)
+  // True from the moment a collapse starts: body text fades out before the blob
+  // shrinks over it, instead of lingering until the morph ends.
+  const [bodyOut, setBodyOut] = useState(false)
 
   // DOM refs
   const wrapperRef = useRef<HTMLDivElement>(null)
@@ -762,6 +765,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
   // Phase 1: expand (delay showBody) or collapse (reverse morph)
   useEffect(() => {
     if (isExpanded) {
+      setBodyOut(false)
       const delay = prefersReducedMotion ? 0 : (330)
       const t1 = setTimeout(() => setShowBody(true), delay)
       return () => clearTimeout(t1)
@@ -799,11 +803,16 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         ? { duration: collapseDur, ease: SMOOTH_EASE }
         : { type: 'spring' as const, duration: collapseDur, bounce: bounceVal * 0.875 }
 
+      // Fade the body text out first (0.12s), then shrink the blob, so its
+      // edge never sweeps over text that is still visible.
+      setBodyOut(true)
+
       // Fire squish immediately as collapse begins — don't wait for morph to finish
       triggerLandingSquish('collapse')
 
       morphCtrl.current = animate(morphTRef.current, 0, {
         ...collapseTransition,
+        delay: 0.12,
         onUpdate: (t) => {
           morphTRef.current = t
           aDims.current = {
@@ -1322,14 +1331,14 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         </div>
 
         <AnimatePresence>
-          {showBody && hasDescription && !dismissing && (
+          {showBody && hasDescription && !dismissing && !bodyOut && (
             <motion.div
               key="description"
               className={`${styles.description}${classNames?.description ? ` ${classNames.description}` : ''}`}
               style={{ textAlign: 'left' }}
               initial={prefersReducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
             >
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
@@ -1342,14 +1351,14 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
         {/* Body toasts without description: timestamp on its own line */}
         <AnimatePresence>
-          {showBody && !hasDescription && hasAction && !dismissing && showTimestamp && (
+          {showBody && !hasDescription && hasAction && !dismissing && !bodyOut && showTimestamp && (
             <motion.div
               key="timestamp-body"
               className={styles.timestamp}
               style={{ textAlign: 'right', marginTop: 8, paddingLeft: 0 }}
               initial={prefersReducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
             >
               {timestampStr}
@@ -1358,13 +1367,13 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         </AnimatePresence>
 
         <AnimatePresence>
-          {showBody && hasAction && effectiveAction && !dismissing && (
+          {showBody && hasAction && effectiveAction && !dismissing && !bodyOut && (
             <motion.div
               key="action"
               className={`${styles.actionWrapper}${classNames?.actionWrapper ? ` ${classNames.actionWrapper}` : ''}`}
               initial={prefersReducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.35, ease: [0.4, 0, 0.2, 1], delay: 0.1 }}
             >
               <button
@@ -1381,7 +1390,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
         {/* Mounted only once the body has expanded, so the shrink animation starts
             when the toast opens and runs in sync with the dismiss timer. */}
-        {showProgress && showBody && !actionSuccess && fullDelay > 0 && (
+        {showProgress && showBody && !bodyOut && !actionSuccess && fullDelay > 0 && (
           <div
             key={progressKey}
             className={`${styles.progressWrapper}${hovered || containerHovered ? ` ${styles.progressPaused}` : ''}`}

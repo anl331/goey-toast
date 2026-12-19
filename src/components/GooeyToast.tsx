@@ -813,8 +813,8 @@ export const GooeyToast: FC<GooeyToastProps> = ({
       // edge never sweeps over text that is still visible.
       setBodyOut(true)
 
-      // Jello on landing: no squish while shrinking; once the blob reaches the
-      // pill it gets the same squash-and-rebound as the open. The shrink itself
+      // Jello from the shrink itself: the squash starts mid-shrink and peaks as the
+      // blob reaches the pill, then rebounds, like the open. The shrink itself
       // is clamped at the pill so it never undershoots and creeps back.
       let landed = false
 
@@ -823,7 +823,9 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         delay: 0.12,
         onUpdate: (raw) => {
           const t = Math.max(raw, 0)
-          if (!landed && t < 0.03) { landed = true; triggerLandingSquish('collapse') }
+          // Start the squash while still shrinking (like the open, which starts it a
+          // third of the way in) so its peak lands as the blob reaches the pill:
+          if (!landed && t < 0.6) { landed = true; triggerLandingSquish('collapse') }
           morphTRef.current = t
           aDims.current = {
             pw: targetDims.pw + (savedDims.pw - targetDims.pw) * t,

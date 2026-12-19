@@ -649,8 +649,11 @@ export const GooeyToast: FC<GooeyToastProps> = ({
         const sy = 1 - compressY * intensity
         const sx = 1 + expandX * intensity
         const mirror = el.style.transform?.includes('scaleX(-1)') ? 'scaleX(-1) ' : ''
-        // Anchor squish at pill (top of blob) so body feels like it expands from pill center
-        el.style.transformOrigin = 'center top'
+        // Anchor the squish at the edge the toast lands on: the pill side (top)
+        // normally, the bottom edge for bottom positions, so it squashes into
+        // the floor there instead of springing off the ceiling.
+        const bottomY = el.closest('[data-sonner-toast]')?.getAttribute('data-y-position') === 'bottom'
+        el.style.transformOrigin = bottomY ? 'center bottom' : 'center top'
         el.style.transform = mirror + `scaleX(${sx}) scaleY(${sy})`
       },
       onComplete: () => {
@@ -810,6 +813,9 @@ export const GooeyToast: FC<GooeyToastProps> = ({
       // Fade the body text out first (0.12s), then shrink the blob, so its
       // edge never sweeps over text that is still visible.
       setBodyOut(true)
+      // Hold the toast's box at the blob's height while it shrinks: the content drops to
+      // pill size first, and bottom-anchored toasts would jump down with it.
+      if (wrapperRef.current) wrapperRef.current.style.minHeight = aDims.current.th + 'px'
 
       // Jello from the shrink itself: the squash starts mid-shrink and peaks as the
       // blob reaches the pill, then rebounds, like the open. The shrink itself
@@ -831,6 +837,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
             th: targetDims.th + (savedDims.th - targetDims.th) * t,
           }
           flush()
+          if (wrapperRef.current) wrapperRef.current.style.minHeight = aDims.current.th + 'px'
           syncSonnerHeights(wrapperRef.current, true)
         },
         onComplete: () => {
@@ -839,6 +846,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
           preDismissRef.current = false
           collapseEndTime.current = Date.now()
           aDims.current = { ...targetDims }
+          if (wrapperRef.current) wrapperRef.current.style.minHeight = ''
           flush()
           syncSonnerHeights(wrapperRef.current, true)
           setShowBody(false)
@@ -863,7 +871,9 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     - (prefersReducedMotion ? 10 : 900)
   useEffect(() => {
     if (!showBody || actionSuccess || dismissing) return
-    if (fullDelay <= 0) return
+    // Infinity (or any non-finite value) means stay open: no timer at all.
+    // setTimeout(Infinity) would fire at once and close the toast immediately.
+    if (fullDelay <= 0 || !Number.isFinite(fullDelay)) return
 
     // Don't start timer while hovered (individual or container) — pause and resume on unhover
     if (hoveredRef.current || containerHoveredRef.current) return
@@ -906,6 +916,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     // Stop collapse morph, reset state
     morphCtrl.current?.stop()
     collapsingRef.current = false
+    if (wrapperRef.current) wrapperRef.current.style.minHeight = ''
     preDismissRef.current = false
     remainingRef.current = null
     reExpandingRef.current = true
@@ -1405,7 +1416,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
         {/* Mounted only once the body has expanded, so the shrink animation starts
             when the toast opens and runs in sync with the dismiss timer. */}
-        {showProgress && showBody && !actionSuccess && fullDelay > 0 && (
+        {showProgress && showBody && !actionSuccess && fullDelay > 0 && Number.isFinite(fullDelay) && (
           <div
             key={progressKey}
             className={`${styles.progressWrapper}${hovered || containerHovered ? ` ${styles.progressPaused}` : ''}`}

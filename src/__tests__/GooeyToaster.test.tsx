@@ -148,11 +148,11 @@ describe('GooeyToaster closeOnEscape', () => {
     expect(mockDismiss).not.toHaveBeenCalled()
   })
 
-  it('marks the tree for the elevated finish only when elevated is set', () => {
+  it('uses the elevated finish by default and drops it with elevated={false}', () => {
     const { container, rerender } = render(<GooeyToaster />)
-    expect(container.querySelector('[data-gooey-elevated]')).toBeNull()
-    rerender(<GooeyToaster elevated />)
     expect(container.querySelector('[data-gooey-elevated]')).not.toBeNull()
+    rerender(<GooeyToaster elevated={false} />)
+    expect(container.querySelector('[data-gooey-elevated]')).toBeNull()
   })
 
   it('labels the front toast of a collapsed stack with "+N" for the toasts behind it', async () => {

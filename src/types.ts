@@ -137,6 +137,6 @@ export interface GooeyToasterProps {
   sound?: GooeySoundOption
   /** Sound volume from 0 to 1 (default 0.4). */
   soundVolume?: number
-  /** "Elevated" finish: soft top-to-bottom sheen, deeper shadow, beveled icon dot and raised buttons (default false). */
+  /** "Elevated" finish: soft top-to-bottom sheen, deeper shadow, beveled icon dot and raised buttons (default true; pass `elevated={false}` for the flat look). */
   elevated?: boolean
 }

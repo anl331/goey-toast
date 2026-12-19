@@ -51,11 +51,17 @@
 /* "+N" after the front toast's title while the deck is collapsed (count set by GooeyToaster) */
 [data-sonner-toast][data-gooey-more][data-expanded="false"] .gooey-header::after {
   content: var(--gooey-more-label);
+  flex-shrink: 0;
+  white-space: nowrap;
   margin-left: 2px;
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--gooey-timestamp, var(--_gooey-timestamp));
+}
+/* Keep the timestamp whole next to "+N"; the pill re-measures to fit both. */
+[data-sonner-toast][data-gooey-more][data-expanded="false"] .gooey-header > .gooey-timestamp {
+  flex-shrink: 0;
 }
 .gooey-blobPath { transition: fill 0.25s ease; }
 /* The deck always peeks upward, like a stack of cards behind the front one.

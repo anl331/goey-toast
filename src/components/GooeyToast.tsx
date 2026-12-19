@@ -606,7 +606,12 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     if (!contentRef.current) return
     const ro = new ResizeObserver(measure)
     ro.observe(contentRef.current)
-    return () => ro.disconnect()
+    // The "+N" deck label is added by CSS when GooeyToaster marks this toast's
+    // <li>; re-measure then so the pill grows to fit it.
+    const li = contentRef.current.closest('[data-sonner-toast]')
+    const mo = li ? new MutationObserver(() => measure()) : null
+    if (li && mo) mo.observe(li, { attributes: true, attributeFilter: ['data-gooey-more', 'data-expanded'] })
+    return () => { ro.disconnect(); mo?.disconnect() }
   }, [measure])
 
   const { pw, bw, th } = dims
@@ -1341,9 +1346,14 @@ export const GooeyToast: FC<GooeyToastProps> = ({
               exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
             >
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              {/* Plain-text descriptions share a row with the timestamp; a custom
+                  body (any React node) gets the full width and the timestamp
+                  moves to its own line, so the two never overlap. */}
+              <div style={typeof effectiveDescription === 'string'
+                ? { display: 'flex', alignItems: 'flex-start', gap: '10px' }
+                : { display: 'flex', flexDirection: 'column-reverse', gap: '8px' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>{effectiveDescription}</div>
-                {showTimestamp && <span className={styles.timestamp}>{timestampStr}</span>}
+                {showTimestamp && <span className={styles.timestamp} style={typeof effectiveDescription === 'string' ? undefined : { alignSelf: 'flex-end', paddingLeft: 0 }}>{timestampStr}</span>}
               </div>
             </motion.div>
           )}

@@ -11,7 +11,7 @@ const A = ({ href, children }: { href: string; children: ReactNode }) => (
 
 const RELEASES: Release[] = [
   {
-    version: 'v0.7.0',
+    version: 'v1.0.0',
     date: 'Dec 18, 2026',
     title: 'Motion (motion/react) Migration',
     items: [
@@ -210,8 +210,8 @@ export function Changelog() {
   const [showAll, setShowAll] = useState(false)
 
   const filtered = RELEASES.map((r) => ({ ...r, items: filter === 'all' ? r.items : r.items.filter((i) => i.tag === filter) })).filter((r) => r.items.length)
-  const latest = filtered.filter((r) => r.version === 'v0.7.0' || r.version === 'v0.6.0')
-  const older = filtered.filter((r) => r.version !== 'v0.7.0' && r.version !== 'v0.6.0')
+  const latest = filtered.filter((r) => r.version === 'v1.0.0' || r.version === 'v0.6.0')
+  const older = filtered.filter((r) => r.version !== 'v1.0.0' && r.version !== 'v0.6.0')
   const shownOlder = showAll ? older : older.slice(0, OLDER_PREVIEW)
   const hiddenCount = older.length - shownOlder.length
 
@@ -236,11 +236,11 @@ export function Changelog() {
           <div className="cl-meta">
             <span className="cl-version">{r.version}</span>
             <span className="cl-date">{r.date}</span>
-            {r.version === 'v0.7.0' && <span className="cl-latest">Latest</span>}
+            {r.version === 'v1.0.0' && <span className="cl-latest">Latest</span>}
           </div>
-          <div className={`cl-main${r.version === 'v0.7.0' ? ' cl-main--latest' : ''}`}>
-            <h2 id={`cl-${r.version}`} className={r.version === 'v0.7.0' ? 'cl-h2' : 'cl-h2 cl-h2--sm'}>{r.title}</h2>
-            {r.version === 'v0.7.0' && filter === 'all' && (
+          <div className={`cl-main${r.version === 'v1.0.0' ? ' cl-main--latest' : ''}`}>
+            <h2 id={`cl-${r.version}`} className={r.version === 'v1.0.0' ? 'cl-h2' : 'cl-h2 cl-h2--sm'}>{r.title}</h2>
+            {r.version === 'v1.0.0' && filter === 'all' && (
               <div className="cl-visual" aria-hidden="true">
                 <span className="cl-pill"><span className="cl-pill-dot" />Flat</span>
                 <span className="cl-pill cl-pill--elevated"><span className="cl-pill-dot" />Elevated</span>

@@ -1173,7 +1173,7 @@ export const GooeyToast: FC<GooeyToastProps> = ({
 
   const renderIcon = () => {
     if (!actionSuccess && icon) return icon
-    if (isLoading) return <SpinnerIcon size={18} className={styles.spinnerSpin} />
+    if (isLoading) return <SpinnerIcon size={20} className={styles.spinnerSpin} />
     const IconComponent = phaseIconMap[effectivePhase]
     return <IconComponent size={20} />
   }

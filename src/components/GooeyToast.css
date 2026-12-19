@@ -312,6 +312,10 @@
   align-items: center;
   gap: 8px;
   color: inherit;
+  /* inline-flex sits on a text line by its first baseline, so an icon with
+     text in it (avatar initials, a "$") pushed the row down off-center.
+     Pin it to the top of the pill instead. */
+  vertical-align: top;
 }
 
 .gooey-header > .gooey-title,
@@ -361,6 +365,16 @@
   white-space: nowrap;
   line-height: 1;
   padding-left: 6px;
+}
+/* When a card turns back into a pill, the time joins the title row before the
+   pill has widened to fit it. Fade it in once the pill has caught up, so it
+   never shows floating outside. */
+.gooey-header > .gooey-timestamp {
+  animation: gooey-ts-in 0.25s ease 0.3s both;
+}
+@keyframes gooey-ts-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .gooey-header > .gooey-timestamp { animation: none; }
 }
 
 .gooey-description {

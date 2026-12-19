@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hairline edge and layered shadow as drop-shadow filters on the blob, so they follow the goo shape while it morphs
 - Progress bar: 4px, rounded, fades from the type color to a lighter tint
 - Even 16px padding inside the expanded body (it was 10px at the sides)
-- Collapsed stack is a "candy deck": toasts behind the front one show only their shape, tinted one step deeper per layer, and the front toast shows a "+N" count of the toasts behind it; hovering the stack brings their content back
+- Collapsed stack is a "candy deck": toasts behind the front one show only their shape, tinted one step deeper per layer, back layers take the front toast's width so the deck narrows evenly toward the back, and the front toast shows a "+N" count of the toasts behind it; hovering the stack brings their content back
 - New `elevated` prop on `GooeyToaster`, on by default: a soft white-to-cream sheen, deeper layered shadow, beveled icon dot and raised buttons. Pass `elevated={false}` for the flat look
 - Default toasts now have a color too: a violet dot with a solid white bell (`--gooey-title-default`)
 - Warning toasts use a brighter yellow dot with a small ink triangle and "!" inside, so the glyph keeps its contrast

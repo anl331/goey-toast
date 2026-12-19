@@ -145,7 +145,25 @@ export function GooeyToaster({
     // ponytail: written as a data attribute on Sonner's <li>, CSS shows it; no React state.
     const syncCount = (ol: HTMLElement) => {
       const toasts = ol.querySelectorAll<HTMLElement>('[data-sonner-toast]:not([data-removed="true"])')
+      // Collapsed deck: each back layer takes the front toast's width, so the stack
+      // narrows evenly toward the back (Sonner's per-layer scale does the rest)
+      // instead of a wide card peeking out behind a short pill.
+      const blobWidth = (li: Element) => {
+        try {
+          return li.querySelector<SVGGraphicsElement>('.gooey-blobPath')?.getBBox().width ?? 0
+        } catch {
+          return 0 // ponytail: jsdom has no getBBox; no deck sizing there
+        }
+      }
+      const front = [...toasts].find((li) => li.dataset.front === 'true')
+      const frontW = front ? blobWidth(front) : 0
       toasts.forEach((li) => {
+        const w = li === front ? 0 : blobWidth(li)
+        const sx = frontW && w ? String(Math.round((frontW / w) * 1000) / 1000) : ''
+        if (li.style.getPropertyValue('--gooey-deck-sx') !== sx) {
+          if (sx) li.style.setProperty('--gooey-deck-sx', sx)
+          else li.style.removeProperty('--gooey-deck-sx')
+        }
         const more = li.dataset.front === 'true' && toasts.length > 1 ? String(toasts.length - 1) : ''
         if ((li.dataset.gooeyMore ?? '') !== more) {
           if (more) {
@@ -163,13 +181,20 @@ export function GooeyToaster({
       if (ol === currentOl) return
       expandObs?.disconnect()
       currentOl = ol
+      // ponytail: blob "d" changes every animation frame while a toast morphs;
+      // coalesce to one sync per frame (a handful of getBBox calls).
+      let syncRaf = 0
       expandObs = new MutationObserver(() => {
         syncFromExpanded(ol)
-        syncCount(ol)
+        if (syncRaf) return
+        syncRaf = requestAnimationFrame(() => {
+          syncRaf = 0
+          syncCount(ol)
+        })
       })
       expandObs.observe(ol, {
         attributes: true,
-        attributeFilter: ['data-expanded', 'data-front', 'data-removed'],
+        attributeFilter: ['data-expanded', 'data-front', 'data-removed', 'd'],
         subtree: true,
         childList: true,
       })

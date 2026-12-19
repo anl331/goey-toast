@@ -94,6 +94,17 @@
   opacity: 0;
   pointer-events: none;
 }
+/* Back layers match the front toast's width (factor set by GooeyToaster), so
+   the deck always gets smaller toward the back. Origin is the anchored edge
+   (the wrapper is already mirrored for right-side positions). */
+[data-sonner-toast][data-expanded="false"][data-front="false"] .gooey-blobSvg {
+  scale: var(--gooey-deck-sx, 1) 1;
+  transform-origin: 0 50%;
+  transition: scale 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-sonner-toast][data-x-position="center"][data-expanded="false"][data-front="false"] .gooey-blobSvg {
+  transform-origin: 50% 50%;
+}
 [data-sonner-toast][data-expanded="false"][data-index="1"] .gooey-blobPath {
   fill: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 95%, var(--_gooey-deck-tint));
 }

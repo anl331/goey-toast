@@ -634,12 +634,8 @@ export const GooeyToast: FC<GooeyToastProps> = ({
     if (now - lastSquishTime.current < 300) return
     lastSquishTime.current = now
     blobSquishCtrl.current?.stop()
-    // On collapse only the goo blob jiggles; the title keeps its real size so
-    // it doesn't shrink and bounce back right before the toast leaves.
-    const blob = phase === 'collapse'
-      ? wrapperRef.current.querySelector<SVGSVGElement>('.gooey-blobSvg')
-      : null
-    const el: HTMLElement | SVGSVGElement = blob ?? wrapperRef.current
+    // The whole toast (blob, icon and title) jiggles together, on open and close.
+    const el = wrapperRef.current
     // Collapse squish fires when the blob lands on the pill, so it uses the
     // same jello as the open (the spring timing still follows collapseDur).
     const springConfig = phase === 'collapse'

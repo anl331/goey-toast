@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { ConfettiVisual, DotsVisual, PresetsVisual, TitleMetaVisual, TruncateVisual } from './ChangelogVisuals'
+import { ConfettiVisual, DotsVisual, ElevatedVisual, PresetsVisual, TitleMetaVisual, TruncateVisual } from './ChangelogVisuals'
 
 type Tag = 'new' | 'fix' | 'breaking'
 interface Item { tag: Tag; text: ReactNode; visual?: ReactNode }
@@ -22,7 +22,7 @@ const RELEASES: Release[] = [
       { tag: 'new', visual: <TitleMetaVisual />, text: <><code>titleMeta</code>: a small muted label right after the title, inside the pill (like <code>"v2.4"</code>). It never shrinks; a long title gives way first</> },
       { tag: 'new', visual: <ConfettiVisual />, text: <>Achievements pop confetti from behind the card as it opens, once, and never under reduced motion. Pass <code>confetti</code> a color, a list of colors, or <code>false</code></> },
       { tag: 'new', text: <>New look: ink titles with a solid color dot, retuned palette, hairline edge and layered shadow that follow the goo, solid high-contrast buttons, and a fading progress bar</> },
-      { tag: 'new', text: <>New <code>elevated</code> prop on <code>GooeyToaster</code>, on by default: a soft white-to-cream sheen, deeper layered shadow, beveled icon dot and raised buttons. Pass <code>{'elevated={false}'}</code> for the flat look</> },
+      { tag: 'new', visual: <ElevatedVisual />, text: <>New <code>elevated</code> prop on <code>GooeyToaster</code>, on by default: a soft white-to-cream sheen, deeper layered shadow, beveled icon dot and raised buttons. Pass <code>{'elevated={false}'}</code> for the flat look</> },
       { tag: 'new', visual: <DotsVisual />, text: <>Default toasts get a neutral gray dot with a white bell, so they read as "no type" next to the colored ones (<code>--gooey-title-default</code>)</> },
       { tag: 'new', visual: <TruncateVisual />, text: <>Long titles end in "…" instead of stretching the pill</> },
       { tag: 'new', text: <>The open card is always wider than its pill, so even a long title leaves room for the goo</> },
@@ -255,12 +255,6 @@ export function Changelog() {
           </div>
           <div className={`cl-main${r.version === 'v1.0.0' ? ' cl-main--latest' : ''}`}>
             <h2 id={`cl-${r.version}`} className={r.version === 'v1.0.0' ? 'cl-h2' : 'cl-h2 cl-h2--sm'}>{r.title}</h2>
-            {r.version === 'v1.0.0' && filter === 'all' && (
-              <div className="cl-visual" aria-hidden="true">
-                <span className="cl-pill"><span className="cl-pill-dot" />Flat</span>
-                <span className="cl-pill cl-pill--elevated"><span className="cl-pill-dot" />Elevated</span>
-              </div>
-            )}
             <Items items={r.items} />
           </div>
         </article>

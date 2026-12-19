@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { gooeyToast } from 'goey-toast'
 import { CodeBlock, Inline } from './Code'
 import { SearchIcon } from './icons'
+import { FlatVsElevatedVisual, PresetsVisual, TitleMetaDocVisual, UploadProgressVisual } from './ChangelogVisuals'
 import { DEMO_DEFAULTS, sleep, failAfter, useCopy } from './site'
 
 /* ------------------------------------------------------------------ */
@@ -306,6 +307,7 @@ gooeyToast.success('Deployed', {
         <p>
           Start a promise toast for the upload and keep its id. Feed it <Inline>gooeyToast.update(id, {'{ progress }'})</Inline> with a number from 0 to 1: while the toast is loading, a mint liquid fills the pill from left to right and the percentage shows after the title. When the promise settles, the liquid drains away and the toast turns into success or error as usual. The playground's “Upload progress” example does exactly this.
         </p>
+        <UploadProgressVisual />
         <CodeBlock code={`const id = gooeyToast.promise(upload.done, {
   loading: 'Uploading report.pdf',
   success: 'Upload complete',
@@ -332,6 +334,7 @@ upload.onProgress((fraction) => {
         <p>
           <Inline>call</Inline> and <Inline>permission</Inline> stay open until acted on; <Inline>message</Inline>, <Inline>share</Inline> and <Inline>appUpdate</Inline> stay 8s; the rest use the normal timer. <Inline>call</Inline>, <Inline>share</Inline>, <Inline>appUpdate</Inline> and <Inline>steps</Inline> show no countdown bar. Pass <Inline>duration</Inline> (ms, or <Inline>Infinity</Inline>) to change it. Avatars take an image URL or initials. Option types (<Inline>GooeyMessageOptions</Inline>, <Inline>GooeyCallOptions</Inline>, …) are exported.
         </p>
+        <PresetsVisual />
         <H3 id="preset-message" isNew>Message</H3>
         <CodeBlock code={`gooeyToast.message({
   from: 'Maya Chen',
@@ -420,6 +423,7 @@ gooeyToast.achievement({ title: 'Level up', confetti: ['#ff0066', '#ffd400'] })`
         <p>
           Any toast can carry a small muted label right after its title, inside the pill. It never shrinks: a long title ellipsizes first. Change it with <Inline>update()</Inline>; it's included in the screen reader announcement. Colour: <Inline>--gooey-title-meta</Inline>.
         </p>
+        <TitleMetaDocVisual />
         <CodeBlock code={`const id = gooeyToast.info('Syncing', { titleMeta: '3 of 12' })
 gooeyToast.update(id, { titleMeta: '7 of 12' })`} />
       </>
@@ -625,6 +629,7 @@ export function Toaster() {
         <p>
           Toasts are elevated by default: a soft white-to-cream sheen, a deeper layered shadow, a beveled icon dot and raised solid buttons, in both themes. For the flat look (no sheen, a lighter shadow, plain dot and buttons), opt out with <Inline>{'elevated={false}'}</Inline>.
         </p>
+        <FlatVsElevatedVisual />
         <CodeBlock code={`// Default: elevated
 <GooeyToaster />
 
@@ -944,8 +949,7 @@ export function Docs() {
                         go(s.id)
                       }}
                     >
-                      {s.title}
-                      {s.isNew && <New />}
+                      <Label text={s.title} isNew={s.isNew} />
                     </a>
                   ))}
                 </div>
@@ -961,9 +965,9 @@ export function Docs() {
           <section key={s.id} id={s.id} className="doc-section" aria-labelledby={`${s.id}-title`}>
             <span className="eyebrow">{s.group}</span>
             {i === 0 ? (
-              <h1 id={`${s.id}-title`} className="doc-h1">{s.title}{s.isNew && <> <New /></>}</h1>
+              <h1 id={`${s.id}-title`} className="doc-h1"><Label text={s.title} isNew={s.isNew} /></h1>
             ) : (
-              <h2 id={`${s.id}-title`} className="doc-h2">{s.title}{s.isNew && <> <New /></>}</h2>
+              <h2 id={`${s.id}-title`} className="doc-h2"><Label text={s.title} isNew={s.isNew} /></h2>
             )}
             {s.lede && <p className="doc-lede">{s.lede}</p>}
             {s.body()}

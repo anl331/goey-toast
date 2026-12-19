@@ -45,14 +45,10 @@
   /* mock toast */
   --mock-fill: #FFFFFF;
   --mock-fill-2: #FFFFFF;
-  --mock-elevated-a: #FFFFFF;
-  --mock-elevated-b: #FBFAF8;
-  --mock-elevated-c: #F4F3EF;
   --mock-title: #17150F;
   --mock-desc: #4A4740;
   --mock-track: #17150F0F;
   --mock-shadow: drop-shadow(#17150F47 0px 0px 0.6px) drop-shadow(#17150F0F 0px 2px 3px) drop-shadow(#17150F1F 0px 14px 22px);
-  --mock-pill-shadow: #17150F47 0px 0px 0px 0.6px, #17150F0F 0px 2px 3px, #17150F29 0px 14px 22px -8px;
 
   --header-h: 75px;
   color-scheme: light;
@@ -85,14 +81,10 @@
 
   --mock-fill: #17150F;
   --mock-fill-2: #17150F;
-  --mock-elevated-a: #2C2920;
-  --mock-elevated-b: #24211A;
-  --mock-elevated-c: #17150F;
   --mock-title: #F5F3EE;
   --mock-desc: #CFCBC2;
   --mock-track: #FFFFFF14;
   --mock-shadow: drop-shadow(#FFFFFF2E 0px 0px 0.6px) drop-shadow(#00000080 0px 16px 24px);
-  --mock-pill-shadow: #FFFFFF2E 0px 0px 0px 0.6px, #00000080 0px 16px 24px -8px;
   color-scheme: dark;
 }
 
@@ -2219,7 +2211,7 @@ body {
 }
 
 .doc-section > p,
-.doc-section li {
+.doc-section li:not(.clv li) { /* not inside a rendered toast */
   color: var(--ink-soft);
   font-size: 15px;
   line-height: 25px;
@@ -2659,35 +2651,41 @@ body {
   color: var(--mint);
 }
 
-/* "New in 1.0" marker in the docs (headings, sidebar, rail, table rows):
-   the same mint chip as "Latest", sized the same wherever it sits. */
 /* Keeps a word and its New badge on one line. */
 .nowrap {
   white-space: nowrap;
 }
 
+/* "New in 1.0" marker in the docs (headings, sidebar, rail, table rows):
+   a solid mint pill, so it reads at a glance, sized the same wherever it
+   sits (narrow enough to share the sidebar's "Notification presets" line).
+   White on mint-deep / ink on mint both pass AA. */
 .new-badge {
   display: inline-block;
   margin-left: 6px;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: var(--mint-wash);
-  color: var(--mint-deep);
+  background: var(--mint-deep);
+  box-shadow: #16794A40 0px 1px 2px;
+  color: #FFFFFF;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0;
   line-height: 14px;
-  vertical-align: 0.2em;
+  vertical-align: 0.15em;
   white-space: nowrap;
 }
 
 :root[data-theme='dark'] .new-badge {
-  color: var(--mint);
+  background: var(--mint);
+  box-shadow: none;
+  color: #0E0D0A;
 }
 
 .doc-h1 .new-badge,
 .doc-h2 .new-badge {
+  margin-left: 10px;
   vertical-align: 0.45em;
 }
 
@@ -2717,44 +2715,6 @@ body {
 .cl-h2--sm {
   font-size: 24px;
   line-height: 30px;
-}
-
-.cl-visual {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  height: 150px;
-  border-radius: 18px;
-  background: var(--stage);
-}
-
-.cl-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 16px 7px 7px;
-  border-radius: 999px;
-  background: var(--mock-fill);
-  box-shadow: var(--mock-pill-shadow);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 18px;
-}
-
-.cl-pill--elevated {
-  background: linear-gradient(180deg in oklab, var(--mock-elevated-a) 0%, var(--mock-elevated-c) 100%);
-}
-
-.cl-pill-dot {
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--mint);
-}
-
-.cl-pill--elevated .cl-pill-dot {
-  box-shadow: #0000001F 0px -2px 0px inset, #FFFFFF59 0px 2px 0px inset;
 }
 
 .cl-items {
@@ -2802,6 +2762,35 @@ body {
   display: flex;
 }
 
+/* An open card (164px, tab included): top-aligned with a fixed height, so
+   the stage doesn't grow as the pill opens downward. */
+.clv--card {
+  align-items: flex-start;
+  min-height: 204px;
+}
+
+/* Flat and elevated side by side, each with a caption under the card
+   (+26px). On a phone they stack. */
+.clv--pair {
+  gap: 24px 32px;
+  min-height: 230px;
+}
+
+.clv-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.clv-cell figcaption {
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 14px;
+}
+
 /* Undo the library's right-side mirror: these sit in a row, not a corner. */
 .clv .gooey-wrapper[style*='scaleX(-1)'] {
   scale: -1 1;
@@ -2828,6 +2817,14 @@ body {
   .clv--confetti {
     padding-block: 46px; /* the 0.86-zoomed card is 120px; 46px clears the confetti */
     min-height: 212px;
+  }
+
+  .clv--card {
+    min-height: 173px; /* the 0.86-zoomed card is 141px */
+  }
+
+  .clv--pair {
+    min-height: 389px; /* two stacked cards with captions */
   }
 }
 

@@ -1,7 +1,8 @@
 import { HeroField } from './HeroField'
+import { RotatingHeadline } from './Headline'
 import { Playground } from './Playground'
 import { ArrowRightIcon, CheckIcon, CopyIcon } from './icons'
-import { useCopy, VERSION } from './site'
+import { HERO_FIRE, useCopy, VERSION } from './site'
 import type { Page, SiteTheme, ToastTarget } from './site'
 import type { Builder } from './builder'
 
@@ -22,14 +23,9 @@ export function Home({ setPage, siteTheme, b, set, setB, toastTarget, setToastTa
   return (
     <main id="main">
       <HeroField>
-        {(fire) => (
           <div className="hero-copy">
             <span className="hero-pill">{VERSION} · Elevated by default · liquid uploads</span>
-            <h1 className="hero-title">
-              Toasts that <span className="mint">melt</span>
-              <br />
-              into place.
-            </h1>
+            <RotatingHeadline />
             <p className="hero-lede">
               Morphing, gooey notifications for React. Pill to blob and back, promise and upload tracking, every color a CSS variable.
             </p>
@@ -39,7 +35,7 @@ export function Home({ setPage, siteTheme, b, set, setB, toastTarget, setToastTa
                 <span className="install-cmd">{INSTALL}</span>
                 <span className="install-icon">{install.copied ? <CheckIcon size={16} /> : <CopyIcon />}</span>
               </button>
-              <button type="button" className="btn-outline" onClick={fire}>
+              <button type="button" className="btn-outline" onClick={() => document.dispatchEvent(new Event(HERO_FIRE))}>
                 Fire a toast <ArrowRightIcon />
               </button>
             </div>
@@ -58,7 +54,6 @@ export function Home({ setPage, siteTheme, b, set, setB, toastTarget, setToastTa
             </p>
             <span className="sr-only" aria-live="polite">{install.copied ? 'Copied to clipboard' : ''}</span>
           </div>
-        )}
       </HeroField>
 
       <div className="container">

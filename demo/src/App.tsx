@@ -108,6 +108,7 @@ function App() {
               aria-label={siteTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
               onClick={() => setSiteTheme(siteTheme === 'dark' ? 'light' : 'dark', toggleRef.current)}
             >
+              <span className="theme-knob" aria-hidden="true" />
               <span className="theme-opt" data-active={siteTheme === 'light'} aria-hidden="true"><SunIcon /></span>
               <span className="theme-opt" data-active={siteTheme === 'dark'} aria-hidden="true"><MoonIcon /></span>
             </button>

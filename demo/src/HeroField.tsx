@@ -1,147 +1,162 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, MouseEvent as ReactMouseEvent, MutableRefObject, ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { GooeyToast } from 'goey-toast/internal'
 import type { GooeyToastProps } from 'goey-toast/internal'
+import { HERO_FIRE } from './site'
 
 /*
- * Hero "every corner is live": the real toast component (not a mock) plays in
- * six zones around the centered copy. Each zone runs its own looping script,
- * staggered, and at most MAX_BUSY zones are mid-motion at once (the rest hold
- * a settled toast or sit empty).
+ * Hero "every corner is live": real toasts (the library component, not a
+ * mock) float on a ring around the centered copy. Each one spawns at a fresh
+ * spot (rejection-sampled against the copy and the toasts already alive),
+ * tilts a little, drifts gently, plays one scenario and leaves. 3–5 are alive
+ * at once, staggered. Scenarios come from a shuffled bag that covers the
+ * library's features, so a visitor sees every variation within ~30s.
+ *
+ * Orientation follows the side: toasts left of the copy grow rightward from
+ * their pill, right of it leftward (like a top-right toaster), near the middle
+ * they are centered pills. Above the copy they expand downward, below it
+ * upward.
  *
  * The toasts are standalone, outside Sonner, with no toastId: they never
- * dismiss anything, never announce and never play sounds (those live in
- * gooeyToast(), which is not called here). Every expand and collapse is the
- * component's own morph, driven by adding or removing a description; the
- * slots only handle arriving, stepping back into a deck and leaving.
- *
- * Decorative: the zones are aria-hidden and the toasts inert. Clicking empty
- * hero space fires one at the nearest zone; hovering a zone pauses it; the
- * whole field pauses off-screen or in a hidden tab. Under reduced motion each
- * zone shows one settled toast. Below 768px only the two center zones play.
+ * dismiss anything, announce or play sounds. Decorative: aria-hidden, inert.
+ * Clicking empty hero space fires one at that point; hovering a toast pauses
+ * it; everything pauses off-screen or in a hidden tab. Reduced motion shows a
+ * static scattered composition; phones get fewer, smaller toasts.
  */
 
-type Spec = Pick<GooeyToastProps, 'title' | 'type' | 'phase' | 'description' | 'action' | 'progress' | 'showProgress'> & {
+type Spec = Pick<GooeyToastProps, 'title' | 'type' | 'phase' | 'description' | 'action' | 'progress' | 'showProgress' | 'showTimestamp'> & {
   duration?: number
 }
-type Item = Spec & { key: number; gone?: boolean }
-
-type ZoneId = 'tl' | 'tc' | 'tr' | 'bl' | 'bc' | 'br'
+type Item = Spec & { key: number; gone?: 'dip' | 'swipe' }
 type Side = 'left' | 'center' | 'right'
+type Vert = 'top' | 'bottom'
+type Kind = 'pill' | 'card' | 'stack'
 
-interface ZoneApi {
+interface Api {
   add: (s: Spec) => number
   set: (key: number, patch: Partial<Item>) => void
-  leave: (key: number) => Promise<void>
+  leave: (key: number, exit?: 'dip' | 'swipe') => Promise<void>
   sleep: (ms: number) => Promise<void>
-  burst: <T>(fn: () => Promise<T>) => Promise<T>
+}
+
+interface Scenario {
+  name: string
+  kind: Kind
+  invert?: boolean
+  run: (z: Api) => Promise<void>
+  still?: Spec[] // the settled frame for reduced motion
 }
 
 const NEVER = 1_000_000_000 // ms: never auto-collapse; the script decides
-const MAX_BUSY = 3 // zones mid-motion at once
-const MAX_FIRED = 4 // clicked toasts alive at once
 const CANCEL = Symbol('cancel')
+const MAX_FIRED = 4
 const noop = () => {}
-
-const pick = <T,>(list: T[], last?: MutableRefObject<number>): T => {
-  let i = Math.floor(Math.random() * list.length)
-  if (last && list.length > 1 && i === last.current) i = (i + 1) % list.length
-  if (last) last.current = i
-  return list[i]
-}
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
+const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]
+
+// Orb box (the area a toast may grow into) and the estimated toast size per
+// kind, used for placement.
+const ORB = { w: 360, h: 180 }
+const SIZE: Record<Kind, { w: number; h: number }> = {
+  pill: { w: 250, h: 44 },
+  card: { w: 330, h: 140 },
+  stack: { w: 260, h: 64 },
+}
 
 // ---------------------------------------------------------------------------
-// Scripts: one per zone, looped forever. `burst` marks the moving parts.
+// Scenarios
 // ---------------------------------------------------------------------------
 
-const ERRORS = [
-  { title: 'Payment failed', description: 'Card ending 4242 was declined.', fixed: 'Payment went through' },
-  { title: 'Upload failed', description: 'cover.png is over the 10 MB limit.', fixed: 'Upload resumed' },
-  { title: 'Sync failed', description: 'Could not reach the server.', fixed: 'Back in sync' },
-]
-const NOTES: { type: Spec['type']; title: string; next?: string }[] = [
-  { type: 'default', title: 'Ana mentioned you' },
-  { type: 'info', title: 'New version available' },
-  { type: 'default', title: '2 new comments', next: '3 new comments' },
-  { type: 'info', title: 'Deploy queued', next: 'Deploy building' },
-]
-const UPLOADS = [
-  { n: 3, done: 'report.pdf, notes.md and cover.png are synced.' },
-  { n: 5, done: 'All 5 photos are in your library.' },
-  { n: 12, done: 'The whole folder is backed up.' },
-]
-const STACKS: { type: Spec['type']; title: string }[][] = [
-  [{ type: 'success', title: 'Export ready' }, { type: 'info', title: 'Invite accepted' }, { type: 'default', title: 'Backup scheduled' }],
-  [{ type: 'default', title: 'Ana replied' }, { type: 'default', title: 'Leo replied' }, { type: 'info', title: '3 new replies' }],
-  [{ type: 'info', title: 'Build started' }, { type: 'success', title: 'Tests passed' }, { type: 'success', title: 'Deployed' }],
-]
-const SAVES = [
-  { loading: 'Saving changes', title: 'Changes saved', description: 'Synced across every device.' },
-  { loading: 'Sending invite', title: 'Invite sent', description: 'maya@studio.dev gets an email in a minute.' },
-  { loading: 'Publishing post', title: 'Post published', description: 'It is live on your blog now.' },
-]
-const WARNINGS = [
-  { title: 'Storage 90% full', next: 'Storage 95% full' },
-  { title: 'Session ends in 5 min', next: 'Session ends in 4 min' },
-  { title: 'Unsaved changes' },
-  { title: 'Slow connection' },
-]
-const FIRED: { type: Spec['type']; title: string }[] = [
-  { type: 'success', title: 'Toast fired' },
-  { type: 'info', title: 'Fresh out of the oven' },
-  { type: 'default', title: 'Pop!' },
-  { type: 'warning', title: 'Careful, it is hot' },
-  { type: 'success', title: 'Buttered and served' },
-  { type: 'error', title: 'Burnt one, sorry' },
-]
+/** Expand with a description (and maybe an action), rest, collapse, leave. */
+async function card(z: Api, s: Spec, rest = 3000, exit: 'dip' | 'swipe' = 'dip') {
+  const k = z.add({ type: s.type, phase: s.phase, title: s.title, showTimestamp: s.showTimestamp })
+  await z.sleep(700)
+  z.set(k, { description: s.description, action: s.action })
+  await z.sleep(rest)
+  z.set(k, { description: undefined, action: undefined })
+  await z.sleep(1300)
+  await z.leave(k, exit)
+}
 
-type Script = (z: ZoneApi, last: MutableRefObject<number>) => Promise<void>
+async function pill(z: Api, s: Spec, rest = 2600, exit: 'dip' | 'swipe' = 'dip') {
+  const k = z.add(s)
+  await z.sleep(rest)
+  await z.leave(k, exit)
+}
 
-const SCRIPTS: Record<ZoneId, Script> = {
-  // Error card with a Retry action; half the time the retry "works" and the
-  // same toast updates in place to success as it collapses.
-  async tl(z, last) {
-    const e = pick(ERRORS, last)
-    const k = await z.burst(async () => {
-      const k = z.add({ type: 'error', phase: 'error', title: e.title })
-      await z.sleep(700)
-      z.set(k, { description: e.description, action: { label: 'Retry', onClick: noop } })
-      await z.sleep(1000)
-      return k
-    })
-    await z.sleep(rand(2600, 3600))
-    await z.burst(async () => {
-      if (Math.random() < 0.5) z.set(k, { type: 'success', phase: 'success', title: e.fixed, description: undefined, action: undefined })
-      else z.set(k, { description: undefined, action: undefined })
-      await z.sleep(rand(1400, 2200))
+const SCENARIOS: Scenario[] = [
+  {
+    name: 'success pill',
+    kind: 'pill',
+    run: (z) => pill(z, { type: 'success', phase: 'success', title: pick(['Saved', 'Link copied', 'Settings updated']) }),
+  },
+  {
+    name: 'error card',
+    kind: 'card',
+    run: (z) =>
+      card(z, pick([
+        { type: 'error', phase: 'error', title: 'Payment failed', description: 'Card ending 4242 was declined.' },
+        { type: 'error', phase: 'error', title: 'Upload failed', description: 'cover.png is over the 10 MB limit.' },
+      ])),
+    still: [{ type: 'error', phase: 'error', title: 'Payment failed', description: 'Card ending 4242 was declined.' }],
+  },
+  {
+    name: 'warning pill',
+    kind: 'pill',
+    run: async (z) => {
+      const k = z.add({ type: 'warning', phase: 'warning', title: 'Storage 90% full' })
+      await z.sleep(2000)
+      z.set(k, { title: 'Storage 95% full' })
+      await z.sleep(1800)
       await z.leave(k)
-    })
-    await z.sleep(rand(1000, 2400))
+    },
+    still: [{ type: 'warning', phase: 'warning', title: 'Storage 90% full' }],
   },
-
-  // Small bell / info pill; some update their title in place.
-  async tc(z, last) {
-    const n = pick(NOTES, last)
-    const k = await z.burst(async () => {
-      const k = z.add({ type: n.type, phase: n.type, title: n.title })
-      await z.sleep(700)
-      return k
-    })
-    await z.sleep(rand(1800, 2600))
-    if (n.next) {
-      z.set(k, { title: n.next })
-      await z.sleep(rand(1800, 2400))
-    }
-    await z.burst(() => z.leave(k))
-    await z.sleep(rand(1200, 2600))
+  {
+    name: 'action card',
+    kind: 'card',
+    run: (z) =>
+      card(z, pick([
+        { type: 'info', phase: 'info', title: 'Message archived', description: 'Moved to Archive.', action: { label: 'Undo', onClick: noop } },
+        { type: 'error', phase: 'error', title: 'Sync failed', description: 'Could not reach the server.', action: { label: 'Retry', onClick: noop } },
+      ]), 3200),
   },
-
-  // Liquid upload 0 → 100%, then success with a description, collapse, leave.
-  async tr(z, last) {
-    const u = pick(UPLOADS, last)
-    const k = await z.burst(async () => {
-      const k = z.add({ type: 'success', phase: 'loading', title: `Uploading ${u.n} files`, progress: 0.04 })
+  {
+    name: 'bell pill with timestamp',
+    kind: 'pill',
+    run: (z) => pill(z, { type: 'default', phase: 'default', title: pick(['Ana mentioned you', 'Leo replied']), showTimestamp: true }, 3000),
+    still: [{ type: 'default', phase: 'default', title: 'Ana mentioned you' }],
+  },
+  {
+    name: 'promise success',
+    kind: 'pill',
+    run: async (z) => {
+      const k = z.add({ type: 'success', phase: 'loading', title: 'Saving changes' })
+      await z.sleep(rand(1200, 1700))
+      z.set(k, { phase: 'success', title: 'Changes saved' })
+      await z.sleep(2200)
+      await z.leave(k)
+    },
+  },
+  {
+    name: 'promise error',
+    kind: 'card',
+    run: async (z) => {
+      const k = z.add({ type: 'error', phase: 'loading', title: 'Connecting' })
+      await z.sleep(rand(1200, 1700))
+      z.set(k, { phase: 'error', title: 'Connection lost', description: 'Check your network and try again.' })
+      await z.sleep(3000)
+      z.set(k, { description: undefined })
+      await z.sleep(1300)
+      await z.leave(k)
+    },
+  },
+  {
+    name: 'liquid upload',
+    kind: 'card',
+    run: async (z) => {
+      const n = pick([3, 5, 12])
+      const k = z.add({ type: 'success', phase: 'loading', title: `Uploading ${n} files`, progress: 0.04 })
       let p = 0.04
       while (p < 1) {
         await z.sleep(rand(320, 520))
@@ -149,97 +164,163 @@ const SCRIPTS: Record<ZoneId, Script> = {
         z.set(k, { progress: p })
       }
       await z.sleep(450)
-      z.set(k, { phase: 'success', title: `${u.n} files uploaded`, progress: undefined, description: u.done })
-      await z.sleep(1000)
-      return k
-    })
-    await z.sleep(rand(2400, 3200))
-    await z.burst(async () => {
+      z.set(k, { phase: 'success', title: `${n} files uploaded`, progress: undefined, description: 'Everything is synced.' })
+      await z.sleep(2600)
       z.set(k, { description: undefined })
       await z.sleep(1300)
       await z.leave(k)
-    })
-    await z.sleep(rand(1000, 2200))
+    },
+    still: [{ type: 'success', phase: 'loading', title: 'Uploading 3 files', progress: 0.61 }],
   },
-
-  // Three pills stack into a deck ("+2", narrowing toward the back), then
-  // leave front first, each one behind stepping forward.
-  async bl(z, last) {
-    const set = pick(STACKS, last)
-    const keys = await z.burst(async () => {
+  {
+    name: 'title update',
+    kind: 'pill',
+    run: async (z) => {
+      const k = z.add({ type: 'default', phase: 'default', title: '2 new comments' })
+      await z.sleep(1700)
+      z.set(k, { title: '3 new comments' })
+      await z.sleep(1500)
+      z.set(k, { title: '4 new comments' })
+      await z.sleep(1800)
+      await z.leave(k)
+    },
+  },
+  {
+    name: 'type update',
+    kind: 'pill',
+    run: async (z) => {
+      const k = z.add({ type: 'info', phase: 'info', title: 'Deploy queued' })
+      await z.sleep(1600)
+      z.set(k, { phase: 'loading', title: 'Deploying' })
+      await z.sleep(1600)
+      z.set(k, { type: 'success', phase: 'success', title: 'Deployed' })
+      await z.sleep(2000)
+      await z.leave(k)
+    },
+  },
+  {
+    name: 'stack',
+    kind: 'stack',
+    run: async (z) => {
+      const set = pick([
+        [{ type: 'success', title: 'Export ready' }, { type: 'info', title: 'Invite accepted' }, { type: 'default', title: 'Backup scheduled' }],
+        [{ type: 'info', title: 'Build started' }, { type: 'success', title: 'Tests passed' }, { type: 'success', title: 'Deployed' }],
+      ] as const)
       const keys: number[] = []
       for (const t of set) {
         keys.push(z.add({ type: t.type, phase: t.type, title: t.title }))
         await z.sleep(rand(900, 1200))
       }
-      return keys
-    })
-    await z.sleep(rand(2200, 3000))
-    await z.burst(async () => {
+      await z.sleep(2400)
       for (const k of keys.reverse()) {
         await z.leave(k)
-        await z.sleep(500)
+        await z.sleep(450)
       }
-    })
-    await z.sleep(rand(1000, 2200))
+    },
+    still: [
+      { type: 'success', phase: 'success', title: 'Export ready' },
+      { type: 'info', phase: 'info', title: 'Invite accepted' },
+      { type: 'default', phase: 'default', title: 'Backup scheduled' },
+    ],
   },
-
-  // Promise: loading pill, then success morphs into a card whose progress bar
-  // runs out; the component collapses itself at the end of the bar.
-  async br(z, last) {
-    const s = pick(SAVES, last)
-    const duration = 4800
-    const k = await z.burst(async () => {
-      const k = z.add({ type: 'success', phase: 'loading', title: s.loading })
-      await z.sleep(rand(1100, 1600))
-      z.set(k, { phase: 'success', title: s.title, description: s.description, showProgress: true, duration })
-      await z.sleep(1000)
-      return k
-    })
-    await z.sleep(duration - 400)
-    await z.burst(async () => {
-      await z.sleep(500)
-      await z.leave(k)
-    })
-    await z.sleep(rand(1000, 2200))
+  {
+    name: 'inverted card',
+    kind: 'card',
+    invert: true,
+    run: (z) => card(z, { type: 'success', phase: 'success', title: 'Invite sent', description: 'maya@studio.dev gets an email shortly.' }),
+    still: [{ type: 'success', phase: 'success', title: 'Invite sent', description: 'maya@studio.dev gets an email shortly.' }],
   },
-
-  // Warning pill; some tick up in place.
-  async bc(z, last) {
-    const w = pick(WARNINGS, last)
-    const k = await z.burst(async () => {
-      const k = z.add({ type: 'warning', phase: 'warning', title: w.title })
+  {
+    name: 'timestamp card',
+    kind: 'card',
+    run: (z) => card(z, { type: 'info', phase: 'info', title: 'Standup in 10 min', description: 'Design review, room 4.', showTimestamp: true }),
+  },
+  {
+    name: 'swipe exit',
+    kind: 'pill',
+    run: (z) => pill(z, { type: 'success', phase: 'success', title: pick(['Archived', 'Marked as read']) }, 2200, 'swipe'),
+  },
+  {
+    name: 'progress card',
+    kind: 'card',
+    run: async (z) => {
+      const duration = 4800
+      const k = z.add({ type: 'success', phase: 'success', title: 'Changes saved' })
       await z.sleep(700)
-      return k
-    })
-    await z.sleep(rand(2000, 2800))
-    if (w.next) {
-      z.set(k, { title: w.next })
-      await z.sleep(rand(1600, 2200))
-    }
-    await z.burst(() => z.leave(k))
-    await z.sleep(rand(1200, 2400))
+      z.set(k, { description: 'Synced across every device.', showProgress: true, duration })
+      await z.sleep(duration + 300) // the component collapses itself when the bar runs out
+      await z.leave(k)
+    },
   },
-}
-
-// One settled toast per zone, shown under prefers-reduced-motion.
-const STILL: Record<ZoneId, Spec[]> = {
-  tl: [{ type: 'error', phase: 'error', title: ERRORS[0].title, description: ERRORS[0].description, action: { label: 'Retry', onClick: noop } }],
-  tc: [{ type: 'default', phase: 'default', title: NOTES[0].title }],
-  tr: [{ type: 'success', phase: 'loading', title: 'Uploading 3 files', progress: 0.61 }],
-  bl: STACKS[0].map((t) => ({ type: t.type, phase: t.type, title: t.title })),
-  br: [{ type: 'success', phase: 'success', title: SAVES[0].title, description: SAVES[0].description }],
-  bc: [{ type: 'warning', phase: 'warning', title: WARNINGS[0].title }],
-}
-
-const ZONES: { id: ZoneId; side: Side; edge: 'top' | 'bottom'; delay: number; invert?: boolean; mobile?: boolean }[] = [
-  { id: 'tl', side: 'left', edge: 'top', delay: 300, invert: true },
-  { id: 'tc', side: 'center', edge: 'top', delay: 1500, mobile: true },
-  { id: 'tr', side: 'right', edge: 'top', delay: 900 },
-  { id: 'bl', side: 'left', edge: 'bottom', delay: 2200 },
-  { id: 'bc', side: 'center', edge: 'bottom', delay: 3600, mobile: true },
-  { id: 'br', side: 'right', edge: 'bottom', delay: 2900 },
 ]
+
+const FIRED: Spec[] = [
+  { type: 'success', phase: 'success', title: 'Toast fired' },
+  { type: 'info', phase: 'info', title: 'Fresh out of the oven' },
+  { type: 'default', phase: 'default', title: 'Pop!' },
+  { type: 'warning', phase: 'warning', title: 'Careful, it is hot' },
+  { type: 'success', phase: 'success', title: 'Buttered and served' },
+  { type: 'error', phase: 'error', title: 'Burnt one, sorry' },
+]
+const firedScenario = (): Scenario => {
+  const s = pick(FIRED)
+  return { name: 'fired', kind: 'pill', run: (z) => pill(z, s, 2400) }
+}
+
+// A shuffled bag: every scenario once per round, no repeat across rounds.
+function makeBag() {
+  let bag: Scenario[] = []
+  let last: Scenario | null = null
+  return () => {
+    if (!bag.length) {
+      bag = [...SCENARIOS].sort(() => Math.random() - 0.5)
+      if (bag[0] === last) bag.push(bag.shift()!)
+    }
+    const s = bag.shift()!
+    last = s
+    return s
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Placement
+// ---------------------------------------------------------------------------
+
+interface Box {
+  l: number
+  t: number
+  r: number
+  b: number
+}
+interface Spot {
+  x: number
+  y: number
+  side: Side
+  vert: Vert
+  box: Box
+}
+const hit = (a: Box, b: Box, pad: number) => a.l < b.r + pad && a.r > b.l - pad && a.t < b.b + pad && a.b > b.t - pad
+
+function spotAt(x: number, y: number, kind: Kind, field: { w: number; h: number }, copy: Box, scale: number): Spot {
+  const { w, h } = { w: SIZE[kind].w * scale, h: SIZE[kind].h * scale }
+  const side: Side = Math.abs(x - field.w / 2) < field.w * 0.08 ? 'center' : x < field.w / 2 ? 'left' : 'right'
+  const vert: Vert = y < (copy.t + copy.b) / 2 ? 'top' : 'bottom'
+  const l = side === 'left' ? x : side === 'right' ? x - w : x - w / 2
+  const t = vert === 'top' ? y : y - h
+  return { x, y, side, vert, box: { l, t, r: l + w, b: t + h } }
+}
+
+function sample(kind: Kind, field: { w: number; h: number }, copy: Box, taken: Box[], scale: number): Spot | null {
+  for (let i = 0; i < 80; i++) {
+    const s = spotAt(rand(12, field.w - 12), rand(0, field.h), kind, field, copy, scale)
+    if (s.side === 'center' && kind !== 'pill') continue
+    if (s.box.l < 12 || s.box.r > field.w - 12 || s.box.t < 4 || s.box.b > field.h - 4) continue
+    if (hit(s.box, copy, 28)) continue
+    if (taken.some((b) => hit(s.box, b, 18))) continue
+    return s
+  }
+  return null
+}
 
 // ---------------------------------------------------------------------------
 
@@ -255,35 +336,30 @@ function useMedia(query: string) {
 }
 
 interface Shared {
-  paused: boolean // off-screen or hidden tab
-  busy: number
-  fired: number
+  paused: boolean
+
 }
 
-interface ZoneProps {
-  id: ZoneId
-  side: Side
-  edge: 'top' | 'bottom'
-  delay: number
-  invert?: boolean
-  enabled: boolean
-  reduced: boolean
-  shared: Shared
-  register: (id: ZoneId, fire: (() => void) | null) => void
+interface OrbData {
+  id: number
+  scenario: Scenario
+  spot: Spot
+  rot: number
+  drift: number
+  still?: boolean
+  fired?: boolean
 }
 
-function Zone({ id, side, edge, delay, invert, enabled, reduced, shared, register }: ZoneProps) {
+function Orb({ o, shared, onDone }: { o: OrbData; shared: Shared; onDone: (o: OrbData) => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [items, setItems] = useState<Item[]>([])
+  const [items, setItems] = useState<Item[]>(() =>
+    o.still ? (o.scenario.still ?? []).map((s, i) => ({ ...s, key: -1 - i })) : [],
+  )
   const hover = useRef(false)
   const epoch = useRef(0)
   const nextKey = useRef(0)
-  const last = useRef(-1)
 
-  // The zone API. Sleeps tick only while neither the field nor this zone is
-  // paused, and reject once the zone restarts (epoch bump), which unwinds the
-  // script and releases its busy slot.
-  const api = useMemo<ZoneApi>(() => {
+  const api = useMemo<Api>(() => {
     const sleep = (ms: number) => {
       const mine = epoch.current
       return new Promise<void>((resolve, reject) => {
@@ -309,66 +385,29 @@ function Zone({ id, side, edge, delay, invert, enabled, reduced, shared, registe
         setItems((l) => [...l, { ...s, key }])
         return key
       },
-      async leave(key) {
-        set(key, { gone: true })
-        await sleep(420)
+      async leave(key, exit = 'dip') {
+        set(key, { gone: exit })
+        await sleep(exit === 'swipe' ? 420 : 380)
         setItems((l) => l.filter((i) => i.key !== key))
-      },
-      async burst(fn) {
-        while (shared.busy >= MAX_BUSY) await sleep(250)
-        shared.busy++
-        try {
-          return await fn()
-        } finally {
-          shared.busy--
-        }
       },
     }
   }, [shared])
 
   useEffect(() => {
-    if (!enabled || reduced) return
-    const script = SCRIPTS[id]
+    if (o.still) return
     const restart = epoch // a counter, not a DOM node
-    ;(async () => {
-      try {
-        await api.sleep(delay)
-        for (;;) await script(api, last)
-      } catch {
-        // cancelled
-      }
-    })()
+    o.scenario.run(api).then(() => onDone(o), noop)
     return () => {
       restart.current++
       setItems([])
     }
-  }, [enabled, reduced, id, delay, api])
+  }, [o, api, onDone])
 
-  // Clicked toasts: a pill in front of whatever the zone is showing.
-  useEffect(() => {
-    if (!enabled) return
-    register(id, () => {
-      if (shared.fired >= MAX_FIRED) return
-      shared.fired++
-      const t = pick(FIRED)
-      const k = api.add({ type: t.type, phase: t.type, title: t.title })
-      api
-        .sleep(2600)
-        .then(() => api.leave(k))
-        .catch(noop)
-        .finally(() => shared.fired--)
-    })
-    return () => register(id, null)
-  }, [enabled, id, api, register, shared])
-
-  const list: Item[] = reduced ? [...STILL[id].map((s, i) => ({ ...s, key: -1 - i })), ...items] : items
-  const n = list.length
+  const n = items.length
   const stacked = n > 1
 
   // Deck: back layers draw as plain pills at the front toast's width (the
-  // library's GooeyToaster does the same for Sonner via --gooey-deck-w), so
-  // the per-layer scale narrows the deck toward the back. The front morphs
-  // every frame, so follow it with rAF while there is a deck.
+  // library's GooeyToaster does the same for Sonner via --gooey-deck-w).
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -389,52 +428,30 @@ function Zone({ id, side, edge, delay, invert, enabled, reduced, shared, registe
           else s.style.removeProperty('--gooey-deck-w')
         }
       }
-      if (stacked && !reduced) raf = requestAnimationFrame(sync)
+      if (stacked && !o.still) raf = requestAnimationFrame(sync)
     }
-    const t = setTimeout(sync, reduced ? 300 : 0)
+    const t = setTimeout(sync, o.still ? 300 : 0)
     return () => {
       clearTimeout(t)
       cancelAnimationFrame(raf)
     }
-  }, [stacked, reduced])
+  }, [stacked, o.still])
 
-  // One zone shows the opposite theme for contrast. The toast writes its theme
-  // as data-theme on its wrapper and the library's CSS keys off it, so flip it
-  // right after React writes it (before paint and before the theme view
-  // transition captures).
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el || !invert) return
-    const flip = () => {
-      el.querySelectorAll('.gooey-wrapper').forEach((w) => {
-        const want = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
-        if (w.getAttribute('data-theme') !== want) w.setAttribute('data-theme', want)
-      })
-    }
-    flip()
-    const mo = new MutationObserver(flip)
-    mo.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-theme'] })
-    const root = new MutationObserver(flip)
-    root.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => {
-      mo.disconnect()
-      root.disconnect()
-    }
-  }, [invert])
-
-  if (!enabled) return null
-
+  const { spot } = o
+  const left = spot.side === 'left' ? spot.x : spot.side === 'right' ? spot.x - ORB.w : spot.x - ORB.w / 2
+  const top = spot.vert === 'top' ? spot.y : spot.y - ORB.h
   return (
     <div
       ref={ref}
-      className="hero-zone"
-      data-zone={id}
-      data-side={side}
-      data-edge={edge}
+      className="hero-orb"
+      data-side={spot.side}
+      data-vert={spot.vert}
+      data-invert={o.scenario.invert || undefined}
+      style={{ left, top, '--rot': `${o.rot}deg`, '--drift': `${o.drift}s` } as CSSProperties}
       onMouseEnter={() => (hover.current = true)}
       onMouseLeave={() => (hover.current = false)}
     >
-      {list.map((it, i) => {
+      {items.map((it, i) => {
         const depth = n - 1 - i
         const more = depth === 0 && !it.gone ? n - 1 : 0
         return (
@@ -442,22 +459,23 @@ function Zone({ id, side, edge, delay, invert, enabled, reduced, shared, registe
             key={it.key}
             className="hero-slot"
             data-depth={Math.min(depth, 3)}
-            data-gone={it.gone || undefined}
+            data-gone={it.gone}
             data-more={more || undefined}
             style={more ? ({ '--gooey-more-label': `"+${more}"` } as CSSProperties) : undefined}
-            inert
           >
-            <GooeyToast
-              title={it.title}
-              type={it.type}
-              phase={it.phase}
-              description={it.description}
-              action={it.action}
-              progress={it.progress}
-              showProgress={!!it.showProgress}
-              showTimestamp={false}
-              timing={{ displayDuration: it.duration ?? NEVER }}
-            />
+            <div inert>
+              <GooeyToast
+                title={it.title}
+                type={it.type}
+                phase={it.phase}
+                description={it.description}
+                action={it.action}
+                progress={it.progress}
+                showProgress={!!it.showProgress}
+                showTimestamp={!!it.showTimestamp}
+                timing={{ displayDuration: it.duration ?? NEVER }}
+              />
+            </div>
           </div>
         )
       })}
@@ -465,23 +483,90 @@ function Zone({ id, side, edge, delay, invert, enabled, reduced, shared, registe
   )
 }
 
-export function HeroField({ children }: { children: (fire: () => void) => ReactNode }) {
+
+const STILL_SET = ['error card', 'liquid upload', 'stack', 'inverted card', 'warning pill', 'bell pill with timestamp']
+
+export function HeroField({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLElement>(null)
   const reduced = useMedia('(prefers-reduced-motion: reduce)')
   const narrow = useMedia('(max-width: 767px)')
-  const [shared] = useState<Shared>(() => ({ paused: true, busy: 0, fired: 0 }))
-  const [fires] = useState(() => new Map<ZoneId, () => void>())
+  const [shared] = useState<Shared>(() => ({ paused: true }))
+  const [orbs, setOrbs] = useState<OrbData[]>([])
+  const [bag] = useState(makeBag)
+  const nextId = useRef(0)
 
-  const register = useCallback((id: ZoneId, fire: (() => void) | null) => {
-    if (fire) fires.set(id, fire)
-    else fires.delete(id)
-  }, [fires])
+  // Field geometry, relative to the hero.
+  const measure = useCallback(() => {
+    const hero = ref.current
+    // The copy's visible content, not its 720px column.
+    const parts = hero ? [...hero.querySelectorAll('.hero-pill, .headline, .hero-lede, .hero-actions > *, .hero-meta > *')] : []
+    if (!hero || !parts.length) return null
+    const h = hero.getBoundingClientRect()
+    const rs = parts.map((p) => p.getBoundingClientRect())
+    const c = {
+      left: Math.min(...rs.map((r) => r.left)),
+      top: Math.min(...rs.map((r) => r.top)),
+      right: Math.max(...rs.map((r) => r.right)),
+      bottom: Math.max(...rs.map((r) => r.bottom)),
+    }
+    return {
+      // Toasts may hang a little below the hero, over the next section.
+      field: { w: h.width, h: h.height + 40 },
+      copy: { l: c.left - h.left, t: c.top - h.top, r: c.right - h.left, b: c.bottom - h.top },
+    }
+  }, [])
+  const scale = narrow ? 0.85 : 1
 
+  // Mirror of the live list, so back-to-back spawns see each other.
+  const live = useRef<OrbData[]>([])
+  useEffect(() => {
+    live.current = orbs
+  }, [orbs])
+
+  const spawn = useCallback(
+    (scenario?: Scenario, at?: { x: number; y: number }, still = false) => {
+      const g = measure()
+      if (!g) return false
+      if ((at || scenario?.name === 'fired') && live.current.filter((o) => o.fired).length >= MAX_FIRED) return false
+      let s = scenario
+      let spot: Spot | null = null
+      if (at) {
+        s = s ?? firedScenario()
+        spot = spotAt(at.x, at.y, s.kind, g.field, g.copy, scale)
+      } else {
+        const taken = live.current.map((o) => o.spot.box)
+        for (let i = 0; i < 3 && !spot; i++) {
+          s = scenario ?? bag()
+          spot = sample(s.kind, g.field, g.copy, taken, scale)
+        }
+      }
+      if (!spot || !s) return false
+      const o: OrbData = { id: ++nextId.current, scenario: s, spot, rot: rand(-3, 3), drift: rand(6, 10), still, fired: s.name === 'fired' }
+      live.current = [...live.current, o]
+      setOrbs((list) => [...list, o])
+      return true
+    },
+    [measure, bag, scale],
+  )
+
+
+  const onDone = useCallback(
+    (o: OrbData) => {
+      live.current = live.current.filter((x) => x.id !== o.id)
+      setOrbs((list) => list.filter((x) => x.id !== o.id))
+    },
+    [],
+  )
+
+  // Pause off-screen or in a hidden tab (scripts and drift).
   useEffect(() => {
     const el = ref.current
     if (!el) return
     let visible = false
-    const update = () => (shared.paused = !visible || document.hidden)
+    const update = () => {
+      shared.paused = !visible || document.hidden
+      el.toggleAttribute('data-paused', shared.paused)
+    }
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting
       update()
@@ -494,47 +579,90 @@ export function HeroField({ children }: { children: (fire: () => void) => ReactN
     }
   }, [shared])
 
-  const fireRandom = useCallback(() => {
-    const all = [...fires.values()]
-    if (all.length) pick(all)()
-  }, [fires])
+  // Keep 3–5 alive (2–3 on phones), staggered. Reduced motion: one static,
+  // scattered composition.
+  useEffect(() => {
+    if (reduced) {
+      const t = setTimeout(() => {
+        for (const name of STILL_SET.slice(0, narrow ? 3 : 6)) spawn(SCENARIOS.find((s) => s.name === name), undefined, true)
+      }, 50)
+      return () => {
+        clearTimeout(t)
+        live.current = []
+        setOrbs([])
+      }
+    }
+    let dead = false
+    let target = narrow ? 2 : 4
+    let timer = 0
+    let wait = 300
+    const tick = () => {
+      if (dead) return
+      if (!shared.paused) {
+        wait -= 250
+        if (wait <= 0) {
+          if (live.current.filter((o) => !o.fired).length < target) spawn()
+          target = narrow ? 2 + Math.round(Math.random()) : 3 + Math.floor(Math.random() * 3)
+          wait = rand(900, 1900)
+        }
+      }
+      timer = window.setTimeout(tick, 250)
+    }
+    tick()
+    return () => {
+      dead = true
+      clearTimeout(timer)
+      live.current = []
+      setOrbs([]) // start fresh when motion or layout mode changes
+    }
+  }, [reduced, narrow, spawn, shared])
 
-  // Clicking empty hero space fires at the nearest zone.
+  // One field-wide observer flips data-theme on the wrappers of inverted
+  // toasts (the library's dark/light CSS keys off that attribute).
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const flip = () => {
+      const want = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+      el.querySelectorAll('.hero-orb[data-invert] .gooey-wrapper').forEach((w) => {
+        if (w.getAttribute('data-theme') !== want) w.setAttribute('data-theme', want)
+      })
+    }
+    flip()
+    const mo = new MutationObserver(flip)
+    mo.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-theme'] })
+    const root = new MutationObserver(flip)
+    root.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => {
+      mo.disconnect()
+      root.disconnect()
+    }
+  }, [])
+
+  // The hero CTA ("Fire a toast") asks for one with a DOM event.
+  useEffect(() => {
+    const fire = () => void spawn(firedScenario())
+    document.addEventListener(HERO_FIRE, fire)
+    return () => document.removeEventListener(HERO_FIRE, fire)
+  }, [spawn])
+
+  // Clicking empty hero space fires a toast right there.
   const onClick = (e: ReactMouseEvent) => {
     if ((e.target as Element).closest('.hero-copy > *, a, button')) return
     if (window.getSelection()?.toString()) return
-    let best: ZoneId | null = null
-    let dist = Infinity
-    ref.current?.querySelectorAll<HTMLElement>('.hero-zone').forEach((z) => {
-      const r = z.getBoundingClientRect()
-      const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2))
-      if (d < dist) {
-        dist = d
-        best = z.dataset.zone as ZoneId
-      }
-    })
-    if (best) fires.get(best)?.()
+    const hero = ref.current
+    if (!hero) return
+    const r = hero.getBoundingClientRect()
+    spawn(undefined, { x: e.clientX - r.left, y: e.clientY - r.top })
   }
-
-  const zone = (z: (typeof ZONES)[number]) => (
-    <Zone
-      key={z.id}
-      {...z}
-      enabled={!narrow || !!z.mobile}
-      reduced={reduced}
-      shared={shared}
-      register={register}
-    />
-  )
 
   return (
     <section ref={ref} className="hero" onClick={onClick}>
-      <div className="hero-band" data-edge="top" aria-hidden="true" data-gooey-elevated>
-        {ZONES.filter((z) => z.edge === 'top').map(zone)}
-      </div>
-      {children(fireRandom)}
-      <div className="hero-band" data-edge="bottom" aria-hidden="true" data-gooey-elevated>
-        {ZONES.filter((z) => z.edge === 'bottom').map(zone)}
+      {children}
+      <div className="hero-field" aria-hidden="true" data-gooey-elevated>
+        {orbs.map((o) => (
+          <Orb key={o.id} o={o} shared={shared} onDone={onDone} />
+        ))}
       </div>
     </section>
   )

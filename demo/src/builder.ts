@@ -110,8 +110,7 @@ function toastOptions(b: Builder): GooeyToastOptions {
 
 export function fireBuilderToast(b: Builder) {
   const options = toastOptions(b)
-  if (b.type === 'default') gooeyToast(b.title, options)
-  else gooeyToast[b.type](b.title, options)
+  return b.type === 'default' ? gooeyToast(b.title, options) : gooeyToast[b.type](b.title, options)
 }
 
 const q = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`

@@ -1,13 +1,13 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { gooeyToast, animationPresets, GooeyToaster } from 'goey-toast'
 import type { AnimationPresetName } from 'goey-toast'
-import { GooeyToast } from 'goey-toast/internal'
 import { DefaultIcon, ErrorIcon, InfoIcon, SuccessIcon, WarningIcon } from 'goey-toast/icons'
 import type { ToastType } from './builder'
 import { CodeBlock } from './Code'
 import { SpinIcon } from './icons'
-import { DEMO_DEFAULTS, sleep, failAfter } from './site'
+import { DEMO_DEFAULTS, sleep, failAfter, useCopy } from './site'
+import { gooKeyframes, prepareGoo } from './themeGoo'
 import type { SiteTheme, ToastTarget } from './site'
 import { fireBuilderToast, generateCode, toasterProps } from './builder'
 import type { Builder, Position } from './builder'
@@ -195,6 +195,9 @@ const MORE_EXAMPLES: { label: string; run: () => void }[] = [
 
 type Tab = 'look' | 'motion' | 'behavior'
 
+// Builder states an example chip already fired, so the re-fire debounce skips them.
+const firedBuilders = new WeakSet<Builder>()
+
 interface PlaygroundProps {
   b: Builder
   set: <K extends keyof Builder>(key: K, value: Builder[K]) => void
@@ -215,10 +218,66 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
   const tone = siteTheme
   const defaultFill = tone === 'dark' ? '#17150f' : '#ffffff'
 
+  // Builder changes re-fire a fresh live toast (debounced), replacing the
+  // previous re-fired one, so the preview always shows the real thing.
+  const [initialB] = useState(b)
+  const refired = useRef<string | number | null>(null)
+  useEffect(() => {
+    if (b === initialB || firedBuilders.has(b)) return
+    const t = setTimeout(() => {
+      if (refired.current != null) gooeyToast.dismiss(refired.current)
+      refired.current = fireBuilderToast(b)
+    }, 400)
+    return () => clearTimeout(t)
+  }, [b, initialB])
+
   const loadAndFire = (patch: Partial<Builder>) => {
     const next = { ...b, ...patch }
+    firedBuilders.add(next) // fired right here; the debounce above skips it
     setB(() => next)
     fireBuilderToast(next)
+  }
+
+  // Preview ⇄ code: the same box; the code layer is revealed with the theme
+  // switch's goo (path() clip frames), spreading from the toggle button.
+  const [view, setView] = useState<'preview' | 'code'>('preview')
+  const [codeLayer, setCodeLayer] = useState(false)
+  const codeRef = useRef<HTMLDivElement>(null)
+  const pageRef = useRef<HTMLDivElement>(null)
+  const viewBtnRef = useRef<HTMLButtonElement>(null)
+  const codeCopy = useCopy()
+  const gooFor = () => {
+    const el = pageRef.current // same area as the code layer, which may be display: none
+    const btn = viewBtnRef.current
+    if (!el || !btn) return null
+    const r = el.getBoundingClientRect()
+    const br = btn.getBoundingClientRect()
+    return [br.left + br.width / 2 - r.left, 0, Math.round(r.width), Math.round(r.height)] as const
+  }
+  useEffect(() => {
+    const warm = () => {
+      const g = gooFor()
+      if (g) prepareGoo(...g)
+    }
+    const id = window.requestIdleCallback ? window.requestIdleCallback(warm) : window.setTimeout(warm, 300)
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : window.clearTimeout(id))
+  }, [])
+  const toggleView = () => {
+    const next = view === 'preview' ? 'code' : 'preview'
+    setView(next)
+    const el = codeRef.current
+    const g = gooFor()
+    if (!el || !g) return setCodeLayer(next === 'code')
+    setCodeLayer(true)
+    el.getAnimations().forEach((a) => a.cancel())
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const anim =
+      reduced || !CSS.supports('clip-path', "path('M0 0L1 0L1 1Z')")
+        ? el.animate({ opacity: next === 'code' ? [0, 1] : [1, 0] }, { duration: 180, fill: 'forwards' })
+        : el.animate({ clipPath: next === 'code' ? gooKeyframes(...g) : [...gooKeyframes(...g)].reverse() }, { duration: 600, easing: 'linear', fill: 'forwards' })
+    anim.onfinish = () => {
+      if (next === 'preview') setCodeLayer(false)
+    }
   }
 
   const examples: { label: string; dot?: boolean; run: () => void }[] = [
@@ -430,44 +489,53 @@ export function Playground({ b, set, setB, siteTheme, toastTarget, setToastTarge
         </div>
 
         <div className="preview-col">
-          <div className={`preview${tone === 'dark' ? ' preview--dark' : ''}`}>
-            {/* The real toast component, standalone: it morphs live as options change,
-                stays open (no timer), and never dismisses, announces or plays sound. */}
-            <div className="preview-toast" data-gooey-elevated={b.elevated || undefined} aria-hidden="true" inert>
-              <GooeyToast
-                type={b.type}
-                phase={b.type}
-                title={b.title || 'Untitled'}
-                description={b.hasDesc && b.desc ? b.desc : undefined}
-                action={b.hasAction && b.actionLabel ? { label: b.actionLabel, onClick: () => {} } : undefined}
-                fillColor={b.fillColor ?? undefined}
-                borderColor={b.hasBorder ? b.borderColor : undefined}
-                borderWidth={b.hasBorder ? b.borderWidth : undefined}
-                preset={b.preset ?? undefined}
-                spring={b.spring}
-                bounce={b.bounce}
-                showProgress={b.showProgress}
-                showTimestamp={b.showTimestamp}
-                timing={{ displayDuration: 1_000_000_000 }}
-              />
+          {/* A mini page: browser chrome on top, the page under it. Toasts fired
+              "In preview" play on this page exactly as on the real one (the page
+              area is the containing block for the toaster's fixed list). The
+              Code button turns the same box into the snippet with a goo reveal. */}
+          <div className="preview" data-view={view}>
+            <div className="mini-chrome">
+              <span className="mini-dots" aria-hidden="true"><i /><i /><i /></span>
+              <span className="mini-url" aria-hidden="true">your-app.com</span>
+              <div className="mini-actions">
+                {view === 'code' && (
+                  <button type="button" className="mini-btn" onClick={() => codeCopy.copy(code)}>
+                    {codeCopy.copied ? 'Copied' : 'Copy'}
+                  </button>
+                )}
+                <button
+                  ref={viewBtnRef}
+                  type="button"
+                  className="mini-btn mini-btn--toggle"
+                  aria-pressed={view === 'code'}
+                  aria-controls="pg-code"
+                  onClick={toggleView}
+                >
+                  {view === 'code' ? 'Preview' : 'Code'}
+                </button>
+              </div>
             </div>
-            {/* Default: the playground's toasts play inside this box. The box
-                contains the toaster's fixed list (see .preview in App.css);
-                App drops the page toaster meanwhile, so there is only one. */}
-            {toastTarget === 'preview' && <GooeyToaster {...toasterProps(b, siteTheme)} offset={16} />}
-            <div className="preview-bar">
-              <Segmented
-                label="Play toasts"
-                value={toastTarget}
-                onChange={setToastTarget}
-                options={[{ value: 'preview', label: 'In preview' }, { value: 'page', label: 'On page' }]}
-              />
-              <button type="button" className="fire-btn" onClick={() => fireBuilderToast(b)}>
-                Fire toast
-              </button>
+            <div ref={pageRef} className="mini-page">
+              <p className="mini-hint">Pick an example or press Fire toast</p>
+              {/* App drops the page toaster while this one plays, so there is only one. */}
+              {toastTarget === 'preview' && <GooeyToaster {...toasterProps(b, siteTheme)} />}
+            </div>
+            <div id="pg-code" ref={codeRef} className="mini-code" data-open={codeLayer || undefined} aria-hidden={view !== 'code'}>
+              <CodeBlock code={code} copy={false} className="code--builder" />
             </div>
           </div>
-          <CodeBlock code={code} className="code--builder" />
+          <div className="preview-bar">
+            <Segmented
+              label="Play toasts"
+              value={toastTarget}
+              onChange={setToastTarget}
+              options={[{ value: 'preview', label: 'In preview' }, { value: 'page', label: 'On page' }]}
+            />
+            <span className="sr-only" aria-live="polite">{codeCopy.copied ? 'Copied to clipboard' : ''}</span>
+            <button type="button" className="fire-btn" onClick={() => fireBuilderToast(b)}>
+              Fire toast
+            </button>
+          </div>
         </div>
       </div>
     </section>

@@ -382,9 +382,13 @@ const cache = new Map<string, string[]>()
 export function gooKeyframes(cx: number, cy: number, w: number, h: number): string[] {
   const key = `${Math.round(cx)},${Math.round(cy)},${w},${h}`
   let frames = cache.get(key)
+  if (frames) {
+    cache.delete(key) // keep most recent last
+    cache.set(key, frames)
+  }
   if (!frames) {
     frames = build(cx, cy, w, h)
-    cache.clear() // ponytail: one entry; the toggle and viewport rarely change
+    if (cache.size >= 4) cache.delete(cache.keys().next().value!) // ponytail: tiny LRU (theme toggle + playground box)
     cache.set(key, frames)
   }
   return frames

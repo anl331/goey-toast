@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-20
+
+### Changed
+
+- **Visual change:** default colors are now neutral, so toasts don't clash with the host app's theme. Light: white fill (`#ffffff`), `#0A0A0A` titles, `#404040` descriptions, `#737373` timestamps and default dot. Dark: pure black fill (`#000000`), `#FAFAFA` titles, `#D4D4D4` descriptions, `#A3A3A3` default dot. Shadows and ink alphas use pure black instead of warm brown. Semantic colors (success, error, warning, info) and button colors are unchanged. To keep the 1.0 warm look, set the public `--gooey-*` variables (for example `--gooey-fill: #17150F` and `--gooey-title-text: #F5F3EE` in dark)
+- Tighter shadow: it sits only under the toast, never at the sides or above, and every layer drops further than it blurs. The hairline outline ring is gone. Light: `drop-shadow(0 1px 0.5px rgba(0,0,0,0.05)) drop-shadow(0 4px 3px rgba(0,0,0,0.06))`; dark: the same at 30%. `elevated` uses a slightly deeper version
+- The `elevated` sheen fades to neutral `#E5E5E5` instead of cream, and the dark sheen is subtler so black stays black
+- The warning glyph's ink is `#0A0A0A`
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

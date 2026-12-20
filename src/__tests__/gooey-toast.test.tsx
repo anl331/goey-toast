@@ -60,7 +60,7 @@ describe('Icon components', () => {
     expect(svg.getAttribute('height')).toBe('18')
     // Yellow dot in the type color with a small ink triangle inside
     expect(svg.querySelector('circle')!.getAttribute('fill')).toBe('currentColor')
-    expect(svg.querySelector('.gooey-warningGlyph')!.getAttribute('fill')).toBe('#17150F')
+    expect(svg.querySelector('.gooey-warningGlyph')!.getAttribute('fill')).toBe('#0A0A0A')
     expect(svg.getAttribute('stroke')).toBe('currentColor')
   })
 

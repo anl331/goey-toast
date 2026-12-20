@@ -45,7 +45,7 @@ export function Home({ setPage, siteTheme, b, set, setB, toastTarget, setToastTa
     <main id="main">
       <HeroField>
           <div className="hero-copy">
-            <span className="hero-pill">{VERSION} · Elevated by default · liquid uploads</span>
+            <span className="hero-pill">{VERSION} · Neutral defaults · tighter shadows</span>
             <RotatingHeadline />
             <p className="hero-lede">
               Morphing, gooey notifications for React. Pill to blob and back, promise and upload tracking, every color a CSS variable.

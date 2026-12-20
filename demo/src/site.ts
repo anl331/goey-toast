@@ -27,7 +27,7 @@ export function useToastTarget() {
   return [target, setTarget] as const
 }
 
-export const VERSION = 'v1.0.0'
+export const VERSION = 'v1.1.0'
 export const GITHUB_URL = 'https://github.com/anl331/goey-toast'
 export const NPM_URL = 'https://www.npmjs.com/package/goey-toast'
 export const COFFEE_URL = 'https://www.buymeacoffee.com/gxWiwwHU0P'

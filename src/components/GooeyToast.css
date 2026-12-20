@@ -46,7 +46,7 @@
    only their shape, tinted one step deeper per layer, so the stack reads as
    clean layers instead of overlapping text. Hovering the stack expands it and
    brings everything back. */
-.gooey-wrapper { --_gooey-deck-tint: #17150F; }
+.gooey-wrapper { --_gooey-deck-tint: #0A0A0A; }
 .gooey-wrapper[data-theme="dark"] { --_gooey-deck-tint: #ffffff; }
 /* "+N" after the front toast's title while the deck is collapsed (count set by GooeyToaster) */
 [data-sonner-toast][data-gooey-more][data-expanded="false"] .gooey-header::after {
@@ -120,7 +120,7 @@
   height: 34px;
   border-radius: 999px;
   background: var(--_gooey-deck-fill, var(--gooey-fill, var(--_gooey-fill)));
-  box-shadow: 0 0 0 0.6px rgba(23, 21, 15, 0.2), 0 6px 14px rgba(23, 21, 15, 0.1);
+  box-shadow: 0 0 0 0.6px rgba(0, 0, 0, 0.2), 0 6px 14px rgba(0, 0, 0, 0.1);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease; /* width follows the front blob frame by frame (GooeyToaster) */
@@ -178,21 +178,21 @@
 .gooey-wrapper {
   --_gooey-fill: #ffffff;
   /* Title text is ink; the per-type colors below tint the icon dot. */
-  --_gooey-title-text: #17150F;
-  --_gooey-title-default: #77736B; /* neutral gray: default toasts carry no color */
+  --_gooey-title-text: #0A0A0A;
+  --_gooey-title-default: #737373; /* neutral gray: default toasts carry no color */
   --_gooey-title-success: #1F9D55;
   --_gooey-title-error: #D9342B;
   --_gooey-title-warning: #F2B705;
   --_gooey-title-info: #2563EB;
-  --_gooey-title-loading: #74706A;
-  --_gooey-timestamp: #74706A;
-  --_gooey-description: #4A4740;
-  --_gooey-close-fg: #4A4740;
+  --_gooey-title-loading: #737373;
+  --_gooey-timestamp: #737373;
+  --_gooey-description: #404040;
+  --_gooey-close-fg: #404040;
   /* Solid action fills; white text is at least 4.5:1 on each. */
-  --_gooey-action-default-bg: rgba(23, 21, 15, 0.06);
-  --_gooey-action-default-fg: #4A4740;
-  --_gooey-action-default-bg-hover: rgba(23, 21, 15, 0.1);
-  --_gooey-action-default-bg-active: rgba(23, 21, 15, 0.14);
+  --_gooey-action-default-bg: rgba(0, 0, 0, 0.06);
+  --_gooey-action-default-fg: #404040;
+  --_gooey-action-default-bg-hover: rgba(0, 0, 0, 0.1);
+  --_gooey-action-default-bg-active: rgba(0, 0, 0, 0.14);
   --_gooey-action-success-bg: #16794A;
   --_gooey-action-success-fg: #ffffff;
   --_gooey-action-success-bg-hover: #12663E;
@@ -209,8 +209,8 @@
   --_gooey-action-info-fg: #ffffff;
   --_gooey-action-info-bg-hover: #1D4FD8;
   --_gooey-action-info-bg-active: #1A44BD;
-  --_gooey-progress-track: rgba(23, 21, 15, 0.06);
-  --_gooey-progress-default: #77736B;
+  --_gooey-progress-track: rgba(0, 0, 0, 0.06);
+  --_gooey-progress-default: #737373;
   --_gooey-progress-success: #1F9D55;
   --_gooey-progress-error: #D9342B;
   --_gooey-progress-warning: #E0A100;
@@ -218,20 +218,20 @@
 }
 
 .gooey-wrapper[data-theme="dark"] {
-  --_gooey-fill: #17150F;
-  --_gooey-title-text: #F5F3EE;
-  --_gooey-title-default: #8F8B83;
+  --_gooey-fill: #000000;
+  --_gooey-title-text: #FAFAFA;
+  --_gooey-title-default: #A3A3A3;
   --_gooey-title-success: #34C172;
   --_gooey-title-error: #F0554C;
   --_gooey-title-warning: #F5C21B;
   --_gooey-title-info: #5B8DEF;
-  --_gooey-title-loading: #9A958B;
-  --_gooey-timestamp: #9A958B;
-  --_gooey-description: #CFCBC2;
-  --_gooey-close-fg: #CFCBC2;
+  --_gooey-title-loading: #A3A3A3;
+  --_gooey-timestamp: #A3A3A3;
+  --_gooey-description: #D4D4D4;
+  --_gooey-close-fg: #D4D4D4;
   /* Same solid fills as light: white text stays at least 4.5:1. */
   --_gooey-action-default-bg: rgba(255, 255, 255, 0.08);
-  --_gooey-action-default-fg: #E6E2D9;
+  --_gooey-action-default-fg: #E5E5E5;
   --_gooey-action-default-bg-hover: rgba(255, 255, 255, 0.12);
   --_gooey-action-default-bg-active: rgba(255, 255, 255, 0.16);
   --_gooey-action-success-bg: #16794A;
@@ -251,7 +251,7 @@
   --_gooey-action-info-bg-hover: #1D4FD8;
   --_gooey-action-info-bg-active: #1A44BD;
   --_gooey-progress-track: rgba(255, 255, 255, 0.1);
-  --_gooey-progress-default: #8F8B83;
+  --_gooey-progress-default: #A3A3A3;
   --_gooey-progress-success: #34C172;
   --_gooey-progress-error: #F0554C;
   --_gooey-progress-warning: #F5C21B;
@@ -279,11 +279,11 @@
   left: 0;
   overflow: visible;
   pointer-events: none;
-  /* Hairline edge + layered shadow. A filter on the SVG follows the blob path
-     as it morphs, which a box-shadow on the wrapper could not. */
-  filter: drop-shadow(0 0 0.6px rgba(23, 21, 15, 0.28))
-          drop-shadow(0 2px 3px rgba(23, 21, 15, 0.06))
-          drop-shadow(0 14px 22px rgba(23, 21, 15, 0.12));
+  /* Shadow sits under the toast only: each layer drops further than it blurs.
+     A filter on the SVG follows the blob path as it morphs, which a
+     box-shadow on the wrapper could not. */
+  filter: drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.05))
+          drop-shadow(0 4px 3px rgba(0, 0, 0, 0.06));
 }
 
 .gooey-blobPath {
@@ -557,9 +557,8 @@
    ============================================ */
 
 .gooey-wrapper[data-theme="dark"] .gooey-blobSvg {
-  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.18))
-          drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45))
-          drop-shadow(0 6px 12px rgba(0, 0, 0, 0.24));
+  filter: drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.3))
+          drop-shadow(0 4px 3px rgba(0, 0, 0, 0.3));
 }
 
 /* ---------------------------------------------------------------------------
@@ -676,22 +675,20 @@
 .gooey-sheenStopBottom { stop-color: var(--_gooey-sheen-bottom); }
 .gooey-wrapper {
   --_gooey-sheen-top: var(--gooey-fill, var(--_gooey-fill));
-  --_gooey-sheen-bottom: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 75%, #E8E4D8);
+  --_gooey-sheen-bottom: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 75%, #E5E5E5);
 }
 .gooey-wrapper[data-theme="dark"] {
-  --_gooey-sheen-top: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 92%, #ffffff);
+  --_gooey-sheen-top: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 96%, #ffffff);
   --_gooey-sheen-bottom: var(--gooey-fill, var(--_gooey-fill));
 }
 [data-gooey-elevated] .gooey-blobPath { fill: var(--_gooey-sheen-fill); }
 [data-gooey-elevated] .gooey-blobSvg {
-  filter: drop-shadow(0 0 0.6px rgba(23, 21, 15, 0.28))
-          drop-shadow(0 1px 2px rgba(23, 21, 15, 0.06))
-          drop-shadow(0 12px 20px rgba(23, 21, 15, 0.16));
+  filter: drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.06))
+          drop-shadow(0 6px 4px rgba(0, 0, 0, 0.08));
 }
 [data-gooey-elevated] .gooey-wrapper[data-theme="dark"] .gooey-blobSvg {
-  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.2))
-          drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5))
-          drop-shadow(0 6px 14px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.35))
+          drop-shadow(0 6px 4px rgba(0, 0, 0, 0.35));
 }
 
 /* Beveled dot: a light rim on top, a soft shade on the bottom (drawn in the icons) */
@@ -748,20 +745,20 @@
    --gooey-preset-{ink,ink-fg,line,chip-bg,chip-line,track,success,info,error,gold}
    ============================================ */
 .gooey-wrapper {
-  --_gooey-preset-ink: #17150F;
+  --_gooey-preset-ink: #0A0A0A;
   --_gooey-preset-ink-fg: #ffffff;
-  --_gooey-preset-line: rgba(23, 21, 15, 0.28);
-  --_gooey-preset-chip-bg: rgba(23, 21, 15, 0.035);
-  --_gooey-preset-chip-line: rgba(23, 21, 15, 0.14);
-  --_gooey-preset-track: rgba(23, 21, 15, 0.08);
+  --_gooey-preset-line: rgba(0, 0, 0, 0.28);
+  --_gooey-preset-chip-bg: rgba(0, 0, 0, 0.035);
+  --_gooey-preset-chip-line: rgba(0, 0, 0, 0.14);
+  --_gooey-preset-track: rgba(0, 0, 0, 0.08);
   --_gooey-preset-success: #16794A;
   --_gooey-preset-info: #2563EB;
   --_gooey-preset-error: #D9342B;
   --_gooey-preset-gold: #94600F;
 }
 .gooey-wrapper[data-theme="dark"] {
-  --_gooey-preset-ink: #F5F3EE;
-  --_gooey-preset-ink-fg: #17150F;
+  --_gooey-preset-ink: #FAFAFA;
+  --_gooey-preset-ink-fg: #0A0A0A;
   --_gooey-preset-line: rgba(255, 255, 255, 0.28);
   --_gooey-preset-chip-bg: rgba(255, 255, 255, 0.05);
   --_gooey-preset-chip-line: rgba(255, 255, 255, 0.14);

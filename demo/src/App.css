@@ -48,7 +48,7 @@
   --mock-title: #17150F;
   --mock-desc: #4A4740;
   --mock-track: #17150F0F;
-  --mock-shadow: drop-shadow(#17150F47 0px 0px 0.6px) drop-shadow(#17150F0F 0px 2px 3px) drop-shadow(#17150F1F 0px 14px 22px);
+  --mock-shadow: drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.05)) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.06));
 
   --header-h: 75px;
   color-scheme: light;
@@ -84,7 +84,7 @@
   --mock-title: #F5F3EE;
   --mock-desc: #CFCBC2;
   --mock-track: #FFFFFF14;
-  --mock-shadow: drop-shadow(#FFFFFF2E 0px 0px 0.6px) drop-shadow(#00000080 0px 16px 24px);
+  --mock-shadow: drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.3)) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.3));
   color-scheme: dark;
 }
 
@@ -3128,4 +3128,53 @@ body {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Site-only: the library ships neutral black/white defaults; the site keeps
+   its warm ink through the public vars. :root lifts the private sheen/tint
+   vars over the library's rules whatever the stylesheet order. */
+:root .gooey-wrapper {
+  --gooey-title-text: #17150F;
+  --gooey-title-default: #77736B;
+  --gooey-title-loading: #74706A;
+  --gooey-timestamp: #74706A;
+  --gooey-description: #4A4740;
+  --gooey-close-fg: #4A4740;
+  --gooey-action-default-bg: rgba(23, 21, 15, 0.06);
+  --gooey-action-default-fg: #4A4740;
+  --gooey-action-default-bg-hover: rgba(23, 21, 15, 0.1);
+  --gooey-action-default-bg-active: rgba(23, 21, 15, 0.14);
+  --gooey-progress-track: rgba(23, 21, 15, 0.06);
+  --gooey-progress-default: #77736B;
+  --gooey-preset-ink: #17150F;
+  --gooey-preset-line: rgba(23, 21, 15, 0.28);
+  --gooey-preset-chip-bg: rgba(23, 21, 15, 0.035);
+  --gooey-preset-chip-line: rgba(23, 21, 15, 0.14);
+  --gooey-preset-track: rgba(23, 21, 15, 0.08);
+  --_gooey-deck-tint: #17150F;
+  --_gooey-sheen-bottom: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 75%, #E8E4D8);
+}
+:root .gooey-wrapper[data-theme="dark"] {
+  --gooey-fill: #17150F; /* inline fillColor still wins */
+  --gooey-title-text: #F5F3EE;
+  --gooey-title-default: #8F8B83;
+  --gooey-title-loading: #9A958B;
+  --gooey-timestamp: #9A958B;
+  --gooey-description: #CFCBC2;
+  --gooey-close-fg: #CFCBC2;
+  --gooey-action-default-bg: rgba(255, 255, 255, 0.08);
+  --gooey-action-default-fg: #E6E2D9;
+  --gooey-action-default-bg-hover: rgba(255, 255, 255, 0.12);
+  --gooey-action-default-bg-active: rgba(255, 255, 255, 0.16);
+  --gooey-progress-track: rgba(255, 255, 255, 0.1);
+  --gooey-progress-default: #8F8B83;
+  --gooey-preset-ink: #F5F3EE;
+  --gooey-preset-ink-fg: #17150F;
+  --gooey-preset-line: rgba(255, 255, 255, 0.28);
+  --gooey-preset-chip-bg: rgba(255, 255, 255, 0.05);
+  --gooey-preset-chip-line: rgba(255, 255, 255, 0.14);
+  --gooey-preset-track: rgba(255, 255, 255, 0.1);
+  --_gooey-deck-tint: #ffffff;
+  --_gooey-sheen-top: color-mix(in srgb, var(--gooey-fill, var(--_gooey-fill)) 92%, #ffffff);
+  --_gooey-sheen-bottom: var(--gooey-fill, var(--_gooey-fill));
 }

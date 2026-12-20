@@ -23,7 +23,7 @@ export const WarningIcon: FC<WarningIconProps> = ({ size = 20, className }) => (
     <path
       className="gooey-warningGlyph"
       d="M12 5.6c.5 0 .95.26 1.2.7l4.9 8.5c.52.9-.13 2.02-1.17 2.02H7.07c-1.04 0-1.69-1.12-1.17-2.02l4.9-8.5c.25-.44.7-.7 1.2-.7z"
-      fill="#17150F"
+      fill="#0A0A0A"
       stroke="none"
     />
     <path d="M12 9.4v3.2" />

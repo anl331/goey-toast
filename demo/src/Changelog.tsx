@@ -12,6 +12,16 @@ const A = ({ href, children }: { href: string; children: ReactNode }) => (
 
 const RELEASES: Release[] = [
   {
+    version: 'v1.1.0',
+    date: 'Dec 20, 2026',
+    title: 'Neutral defaults & tighter shadows',
+    items: [
+      { tag: 'new', text: <>Neutral defaults: toasts ship in plain white and pure black with neutral grays, so they sit on any brand. Success, error, warning and info colors are unchanged. Want the old warm look? Set the <code>--gooey-*</code> variables</> },
+      { tag: 'new', text: <>Tighter shadow: it sits only under the toast, never at the sides or above, with no outline ring</> },
+      { tag: 'new', text: <>The <code>elevated</code> sheen fades to a neutral gray instead of cream</> },
+    ],
+  },
+  {
     version: 'v1.0.0',
     date: 'Dec 18, 2026',
     title: '1.0: Notification presets & Motion',
@@ -225,8 +235,8 @@ export function Changelog() {
   const [showAll, setShowAll] = useState(false)
 
   const filtered = RELEASES.map((r) => ({ ...r, items: filter === 'all' ? r.items : r.items.filter((i) => i.tag === filter) })).filter((r) => r.items.length)
-  const latest = filtered.filter((r) => r.version === 'v1.0.0' || r.version === 'v0.6.0')
-  const older = filtered.filter((r) => r.version !== 'v1.0.0' && r.version !== 'v0.6.0')
+  const latest = filtered.filter((r) => r.version === 'v1.1.0' || r.version === 'v1.0.0')
+  const older = filtered.filter((r) => r.version !== 'v1.1.0' && r.version !== 'v1.0.0')
   const shownOlder = showAll ? older : older.slice(0, OLDER_PREVIEW)
   const hiddenCount = older.length - shownOlder.length
 
@@ -251,10 +261,10 @@ export function Changelog() {
           <div className="cl-meta">
             <span className="cl-version">{r.version}</span>
             <span className="cl-date">{r.date}</span>
-            {r.version === 'v1.0.0' && <span className="cl-latest">Latest</span>}
+            {r.version === 'v1.1.0' && <span className="cl-latest">Latest</span>}
           </div>
-          <div className={`cl-main${r.version === 'v1.0.0' ? ' cl-main--latest' : ''}`}>
-            <h2 id={`cl-${r.version}`} className={r.version === 'v1.0.0' ? 'cl-h2' : 'cl-h2 cl-h2--sm'}>{r.title}</h2>
+          <div className={`cl-main${r.version === 'v1.1.0' ? ' cl-main--latest' : ''}`}>
+            <h2 id={`cl-${r.version}`} className={r.version === 'v1.1.0' ? 'cl-h2' : 'cl-h2 cl-h2--sm'}>{r.title}</h2>
             <Items items={r.items} />
           </div>
         </article>

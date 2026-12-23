@@ -413,5 +413,25 @@ describe('GooeyToast', () => {
       expect(wrapper.style.marginLeft).toBe('auto')
       expect(wrapper.style.transform).toContain('scaleX(-1)')
     })
+
+    it('marks mirrored wrappers with data-mirror for exit CSS', () => {
+      setGooeyPosition('top-right')
+      setGooeyDir('ltr')
+      const { container } = render(
+        <GooeyToast title="Mirror attr" type="success" phase="success" />
+      )
+      const wrapper = container.firstChild as HTMLElement
+      expect(wrapper).toHaveAttribute('data-mirror')
+    })
+
+    it('omits data-mirror on left-side LTR toasts', () => {
+      setGooeyPosition('bottom-left')
+      setGooeyDir('ltr')
+      const { container } = render(
+        <GooeyToast title="No mirror" type="success" phase="success" />
+      )
+      const wrapper = container.firstChild as HTMLElement
+      expect(wrapper).not.toHaveAttribute('data-mirror')
+    })
   })
 })
